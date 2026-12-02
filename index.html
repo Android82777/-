@@ -2973,7 +2973,7 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
       <div class="field ms-area-field"><label id="ms-area-label" for="f-amin">Площадь, м²</label><div class="ms-area-range" role="group" aria-labelledby="ms-area-label"><input class="input" id="f-amin" name="areaMin" type="number" min="0" placeholder="От" aria-label="Площадь от, м²"><span aria-hidden="true">—</span><input class="input" id="f-amax" name="areaMax" type="number" min="0" placeholder="До" aria-label="Площадь до, м²"></div></div>
       <div class="field"><label for="f-metro">Станция метро</label><select class="input" id="f-metro" name="metro"><option value="">Любая</option></select></div>
       <div class="field"><label for="f-district">Округ</label><select class="input" id="f-district" name="district"><option value="">Любой</option></select></div>
-      <div class="adv-toggle-row"><button class="adv-toggle" type="button" aria-expanded="false" aria-controls="adv-filters">Дополнительные технические параметры <span aria-hidden="true">⚙️</span></button></div>
+      <div class="adv-toggle-row"><button class="adv-toggle" type="button" aria-expanded="false" aria-controls="adv-filters">Дополнительные технические параметры <span aria-hidden="true"><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg></span></button></div>
       <div class="adv" id="adv-filters"><div class="adv-inner">
         <div class="field"><label for="f-power">Мощность от, кВт</label><input class="input" id="f-power" name="power" type="number" min="0" placeholder="15"></div>
         <div class="field"><label for="f-ceil">Высота потолков от, м</label><input class="input" id="f-ceil" name="ceiling" type="number" min="0" step="0.1" placeholder="6"></div>
@@ -3035,7 +3035,7 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
         
       </div>
       
-      <div class="ap-chips"><span>🗺 Карта</span><span>✨ AI-помощник</span><span>👆 Биометрия</span><span>📷 Осмотр</span><span>📴 Офлайн</span></div>
+      <div class="ap-chips"><span><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Карта</span><span><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M2 12h2M20 12h2"/></svg>AI-помощник</span><span><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 0 0-9 9m18 0a9 9 0 0 0-3-7M6 17c1-3 0-7 3-9s7 0 8 3c1 3-.5 7-2 10M12 11c0 4-1 7-2 10"/></svg>Биометрия</span><span><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h5l2-3h4l2 3h5v13H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Осмотр</span><span><svg class="ms-line-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 13a12 12 0 0 1 16 0M7 16a7 7 0 0 1 10 0M12 20h.01M3 3l18 18"/></svg>Офлайн</span></div>
     </div>
     <div class="ap-stage">
       <div class="ap-phone"><div class="scr"><iframe data-ap-frame title="Демонстрация приложения МосМесто" tabindex="-1" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe></div></div>
@@ -7368,7 +7368,7 @@ var qrcode = function() {
   }
 
   // ---------- личный кабинет ----------
-  var TYPE_EMOJI = { office: "🏢", coworking: "💻", hall: "🤝", warehouse: "📦", shop: "🛍️", catering: "☕", production: "🏭", podcast: "🎙️" };
+  var TYPE_EMOJI = {"office": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 21V3h14v18M3 21h18M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2\"/></svg>", "coworking": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"12\" rx=\"1\"/><path d=\"M2 20h20M9 20l1-4M15 20l-1-4\"/></svg>", "hall": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"9\" rx=\"2\"/><path d=\"M7 15v5M17 15v5M8 10h8\"/></svg>", "warehouse": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 21V8l9-5 9 5v13M7 21V11h10v10M7 15h10M7 18h10\"/></svg>", "shop": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 10v11h16V10M3 10l2-7h14l2 7zM9 21v-6h6v6\"/></svg>", "catering": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 6h13v6a6.5 6.5 0 0 1-13 0zM17 8h2a2 2 0 0 1 0 4h-2M3 21h18\"/></svg>", "production": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 21V10l7-4v5l7-5v5h4v10zM7 15h2M12 15h2M17 15h2\"/></svg>", "podcast": "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8\"/></svg>"};
   function shortDate(iso) { var d = new Date(iso); return pad(d.getDate()) + "." + pad(d.getMonth() + 1); }
   function leftText(ms) {
     var m = Math.round(ms / 60000);
@@ -7530,7 +7530,7 @@ var qrcode = function() {
     for (var i = 0; i < slots; i++) {
       var b = active[i];
       if (b) {
-        caps += "<div class='capsule on'><span class='cap-emoji'>" + (TYPE_EMOJI[b.type] || "📍") + "</span><div><b>" + esc(TYPES[b.type] || b.kind) + " · " + esc(b.metro || "") + "</b><span class='small'>" + (new Date(b.start).getTime() > now ? "Начнётся " + shortDate(b.start) : "Активен до " + shortDate(b.until)) + "</span><span class='small muted cap-title'>" + esc(b.title) + "</span></div><button type='button' class='cap-cancel' data-cancel='" + b.id + "'>Отменить</button></div>";
+        caps += "<div class='capsule on'><span class='cap-emoji'>" + (TYPE_EMOJI[b.type] || "<svg class=\"ms-line-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>") + "</span><div><b>" + esc(TYPES[b.type] || b.kind) + " · " + esc(b.metro || "") + "</b><span class='small'>" + (new Date(b.start).getTime() > now ? "Начнётся " + shortDate(b.start) : "Активен до " + shortDate(b.until)) + "</span><span class='small muted cap-title'>" + esc(b.title) + "</span></div><button type='button' class='cap-cancel' data-cancel='" + b.id + "'>Отменить</button></div>";
       } else {
         caps += "<a class='capsule empty' href='index.html#search' data-add-slot>+ Добавить бронирование</a>";
       }
@@ -7581,9 +7581,9 @@ var qrcode = function() {
     $("#docs-count").textContent = docs.length ? docs.length + " " + (docs.length < 5 ? "документа" : "документов") : "пока пусто";
     $("#ms-doc-summary").textContent = docs.length ? "Документов: " + docs.length : "Пока нет документов";
     $("#docs-items").innerHTML = (docs.length ? docs.map(function (d, i) {
-      return "<div class='doc-row'><span class='doc-ic'>📄</span><span class='doc-name'>" + esc(fileName(d.b, d.kind)) + "</span><button type='button' class='mini-btn' data-doc='" + i + "'>Скачать</button></div>";
+      return "<div class='doc-row'><span class='doc-ic'><svg class='ms-line-icon' viewBox='0 0 24 24' aria-hidden='true' focusable='false'><path d='M5 3h9l5 5v13H5zM14 3v5h5M8 12h8M8 16h8'/></svg></span><span class='doc-name'>" + esc(fileName(d.b, d.kind)) + "</span><button type='button' class='mini-btn' data-doc='" + i + "'>Скачать</button></div>";
     }).join("") : "<p class='small muted'>Договор и акт появятся сразу после первого бронирования.</p>") +
-      (PLANS[pk].legalDocs ? "" : "<div class='doc-row locked'><span class='doc-ic'>🔒</span><span class='doc-name'>Договоры для юридических лиц — на тарифе «Премиум»</span><a class='mini-btn ghost' href='subscriptions.html'>Подробнее</a></div>");
+      (PLANS[pk].legalDocs ? "" : "<div class='doc-row locked'><span class='doc-ic'><svg class='ms-line-icon' viewBox='0 0 24 24' aria-hidden='true' focusable='false'><rect x='5' y='10' width='14' height='11' rx='2'/><path d='M8 10V7a4 4 0 0 1 8 0v3M12 14v3'/></svg></span><span class='doc-name'>Договоры для юридических лиц — на тарифе «Премиум»</span><a class='mini-btn ghost' href='subscriptions.html'>Подробнее</a></div>");
     $("#docs-items").onclick = function (e) {
       var d = e.target.closest("[data-doc]");
       if (!d) return;
@@ -8259,8 +8259,8 @@ html{font-size:calc(100% * var(--ms-font-scale,1))}
 </style>
 <style id="ms-site-refresh">
 /* Aurora: a consistent, restrained background on both themes. */
-:root{--ms-a1:rgba(119,132,180,.13);--ms-a2:rgba(94,159,153,.10);--ms-a3:rgba(156,142,182,.10);--ms-ambient-base:#f5f6f7;--ms-card-fill:rgba(255,255,255,.89);--ms-card-shadow:0 9px 28px rgba(30,46,87,.07)}
-:root[data-theme="dark"]{--ms-a1:rgba(91,103,158,.13);--ms-a2:rgba(46,111,113,.12);--ms-a3:rgba(114,92,156,.11);--ms-ambient-base:#13161c;--ms-card-fill:rgba(28,32,41,.93);--ms-card-shadow:0 12px 34px rgba(0,0,0,.20)}
+:root{--ms-a1:rgba(119,132,180,.13);--ms-a2:rgba(94,159,153,.10);--ms-a3:rgba(156,142,182,.10);--ms-ambient-base:#eef0f3;--ms-card-fill:rgba(255,255,255,.89);--ms-card-shadow:0 9px 28px rgba(30,46,87,.07)}
+:root[data-theme="dark"]{--ms-a1:rgba(91,103,158,.13);--ms-a2:rgba(46,111,113,.12);--ms-a3:rgba(114,92,156,.11);--ms-ambient-base:#10131a;--ms-card-fill:rgba(28,32,41,.93);--ms-card-shadow:0 12px 34px rgba(0,0,0,.20)}
 :root[data-ms-ambient="soft"]{--ms-a1:rgba(119,132,180,.06);--ms-a2:rgba(94,159,153,.04);--ms-a3:rgba(156,142,182,.05)}
 :root[data-ms-ambient="plain"]{--ms-a1:transparent;--ms-a2:transparent;--ms-a3:transparent}
 :root:not([data-theme="dark"]) body,:root[data-theme="dark"] body{background:var(--ms-ambient-base);position:relative;isolation:isolate}
@@ -8310,8 +8310,8 @@ body main>section.section.dark:not(.hero) .muted{color:var(--muted)}
 .ap-phone iframe{pointer-events:none}
 .ap-phone:not(.ms-demo-visible){animation-play-state:paused}
 /* Smooth three-colour ambient background, with no animated gradient repaint. */
-:root:not([data-theme="dark"]){--ms-a1:rgba(116,129,190,.24);--ms-a2:rgba(89,159,153,.17);--ms-a3:rgba(158,135,190,.17)}
-:root[data-theme="dark"]{--ms-a1:rgba(74,101,171,.32);--ms-a2:rgba(36,126,133,.25);--ms-a3:rgba(119,78,163,.25)}
+:root:not([data-theme="dark"]){--ms-a1:rgba(116,129,190,.20);--ms-a2:rgba(89,159,153,.14);--ms-a3:rgba(158,135,190,.14)}
+:root[data-theme="dark"]{--ms-a1:rgba(74,101,171,.26);--ms-a2:rgba(36,126,133,.20);--ms-a3:rgba(119,78,163,.20)}
 :root[data-ms-ambient="soft"]{--ms-a1:rgba(119,132,180,.09);--ms-a2:rgba(94,159,153,.07);--ms-a3:rgba(156,142,182,.07)}
 :root[data-ms-ambient="plain"]{--ms-a1:transparent;--ms-a2:transparent;--ms-a3:transparent}
 :root:not([data-theme="dark"]) body::before,:root[data-theme="dark"] body::before{inset:-9%;background-size:100% 100%;animation:ms-ambient-float 30s ease-in-out infinite alternate;transform:translate3d(0,0,0);will-change:transform}
@@ -8320,5 +8320,30 @@ body main>section.section.dark:not(.hero) .muted{color:var(--muted)}
 @media(prefers-reduced-motion:reduce){:root:not([data-theme="dark"]) body::before,:root[data-theme="dark"] body::before{animation:none!important;transform:none;will-change:auto}}
 
 @media(prefers-reduced-motion:reduce){.ap-phone{animation:none}}
+</style><style id="ms-editorial-polish">
+/* MosMesto — refined architectural/editorial visual system. */
+:root{--ms-detail-radius:16px;--ms-detail-border:rgba(95,110,150,.22);--ms-detail-shadow:0 6px 20px rgba(29,40,65,.07)}
+:root[data-theme="dark"]{--ms-detail-border:rgba(176,193,228,.16);--ms-detail-shadow:0 8px 26px rgba(0,0,0,.18)}
+.ms-line-icon{display:inline-block;width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ap-chips span{display:inline-flex;align-items:center;gap:7px;padding:8px 13px}.ap-chips .ms-line-icon{width:17px;height:17px}.adv-toggle span .ms-line-icon{width:18px;height:18px}.cap-emoji .ms-line-icon,.doc-ic .ms-line-icon{width:23px;height:23px;color:var(--neon)}
+
+/* Surface glass and accent lighting remain, with balanced edges and depth. */
+:root:root .listing:not(.ip-hero),:root:root .offer-card,:root:root .art-card{border-radius:var(--ms-detail-radius);border:1px solid var(--ms-detail-border);box-shadow:var(--ms-detail-shadow)}
+:root:root .glass-card,:root:root .ms-term-card{border-radius:18px;border:1px solid var(--glass-line);box-shadow:var(--ms-detail-shadow)}
+:root:root .filters{border-radius:18px;border:1px solid var(--glass-line);box-shadow:var(--ms-detail-shadow);background:var(--ms-card-fill);backdrop-filter:blur(8px)}
+
+.listing:not(.ip-hero) .body{padding:18px 20px 20px;gap:8px}.listing:not(.ip-hero) h4{font-size:calc(18px * var(--ms-font-scale,1));line-height:1.35}.listing .price{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.listing .tag{border-radius:9px;backdrop-filter:blur(5px)}
+:root:root .offer-card{background:var(--ms-card-fill);color:var(--fg)}.offer-card .body{padding:27px}
+.art-head{text-align:left;padding-top:0;border-bottom:1px solid var(--glass-line);padding-bottom:24px}.art-head p{margin:0;max-width:680px}.art-head h1{letter-spacing:-.025em}.art-feature .art-text{padding:32px}.art-card .art-text{gap:12px}
+.ms-terms .ms-page-intro{text-align:left;max-width:770px;margin-left:0;margin-right:0}.ms-terms .ms-page-intro .lead{margin-left:0;margin-right:0}.ms-term-card{border-radius:18px}.ms-term-label{letter-spacing:.025em}.ms-term-card .ms-refresh-icon{border-radius:13px;width:46px;height:46px}.ms-term-card .btn{border-radius:11px}
+.about .glass-grid .glass-card{padding:26px 26px 28px}.about .glass-grid .glass-card:first-child{background:linear-gradient(145deg,rgba(var(--acc-rgb),.075),transparent 80%),var(--glass)}
+.ap-f{border-radius:14px}.ap-f .ic{border-radius:12px}.tariff,.tariff-free{border-radius:18px}.tariff-optimal{box-shadow:0 0 0 1px rgba(34,230,140,.19),0 0 26px rgba(34,230,140,.21),0 0 48px rgba(34,230,140,.1)}
+/* Maintain the catalogue's consistent card sizes; vary other content compositions. */
+@media(min-width:1050px){.about .glass-grid{grid-template-columns:1.25fr 1fr 1fr;gap:18px}.ms-term-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.ms-term-steps .ms-term-card:first-child{grid-column:1/-1;display:grid;grid-template-columns:56px minmax(0,1fr) auto;grid-template-rows:auto auto auto;column-gap:23px;row-gap:2px;align-items:center;padding:27px 30px;background:linear-gradient(110deg,rgba(var(--acc-rgb),.085),transparent 72%),var(--ms-card-fill)}.ms-term-steps .ms-term-card:first-child .ms-refresh-icon{grid-column:1;grid-row:1/4;align-self:start;margin:5px 0 0}.ms-term-steps .ms-term-card:first-child .ms-term-label{grid-column:2;grid-row:1;margin:0}.ms-term-steps .ms-term-card:first-child h3{grid-column:2;grid-row:2;margin:0}.ms-term-steps .ms-term-card:first-child p{grid-column:2;grid-row:3;margin:3px 0 0}.ms-term-steps .ms-term-card:first-child .btn{grid-column:3;grid-row:1/4;align-self:center;white-space:nowrap;margin:0}.ms-term-steps .ms-term-card:not(:first-child){padding:26px 28px}}
+@media(max-width:900px){.art-feature .art-text{padding:24px}.ms-terms .ms-page-intro{text-align:left}}
+@media(max-width:640px){.listing:not(.ip-hero) .body{padding:16px}.art-feature .art-text{padding:20px}.art-head{padding-bottom:18px}.offer-card .body{padding:22px}.about .glass-grid .glass-card{padding:23px}.ms-term-card{border-radius:16px}}
+@media(max-width:520px){:root:root .offer-card{grid-template-columns:1fr}}
+:root[data-ms-density="compact"] .listing:not(.ip-hero) .body{padding:17px}:root[data-ms-density="compact"] .ms-term-steps .ms-term-card{padding:17px}
 </style></body>
 </html>
