@@ -1388,7 +1388,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 </script>
 <script>var LISTINGS = [
     { id: "office-center", hourPrice: 3500, lat: 55.7495, lng: 37.5395, pic: "pic-o-city", type: "office", title: "Офис в Москва-Сити с панорамным видом", price: 350000, unit: "мес", area: 120, people: 20, metro: "Выставочная", district: "ЦАО", metroMin: 3, highwayKm: 0.5, power: 30, ceiling: 3.2, water: 2, vent: true, heat: true },
-    { id: "office-tverskaya", hourPrice: 2800, lat: 55.7652, lng: 37.6058, pic: "pic-o-premium", type: "office", title: "Офис на Тверской, 21", price: 280000, unit: "мес", area: 85, people: 14, metro: "Пушкинская", district: "ЦАО", metroMin: 2, highwayKm: 1.2, power: 20, ceiling: 3.4, water: 1, vent: true, heat: true },
+    { id: "office-tverskaya", address: "Москва, Тверская улица, 21", hourPrice: 2800, lat: 55.7652, lng: 37.6058, pic: "pic-o-premium", type: "office", title: "Офис на Тверской, 21", price: 280000, unit: "мес", area: 85, people: 14, metro: "Пушкинская", district: "ЦАО", metroMin: 2, highwayKm: 1.2, power: 20, ceiling: 3.4, water: 1, vent: true, heat: true },
     { id: "office-chistye", hourPrice: 1500, lat: 55.7642, lng: 37.6402, pic: "pic-o-classic", type: "office", title: "Офис у Чистых прудов", price: 150000, unit: "мес", area: 55, people: 10, metro: "Чистые пруды", district: "ЦАО", metroMin: 4, highwayKm: 1.5, power: 15, ceiling: 3, water: 1, vent: true, heat: true },
     { id: "office-savelovskaya", hourPrice: 1200, lat: 55.793, lng: 37.5862, pic: "pic-o-green", type: "office", title: "Офис в БЦ класса B", price: 120000, unit: "мес", area: 70, people: 12, metro: "Савёловская", district: "САО", metroMin: 6, highwayKm: 0.8, power: 15, ceiling: 3, water: 1, vent: true, heat: true },
     { id: "office-chkalovskaya", hourPrice: 1900, lat: 55.757, lng: 37.6615, pic: "pic-o-small", type: "office", title: "Офис на 10–15 человек у Курского вокзала", price: 190000, unit: "мес", area: 75, people: 15, metro: "Чкаловская", district: "ЦАО", metroMin: 2, highwayKm: 0.6, power: 20, ceiling: 3.1, water: 1, vent: true, heat: true },
@@ -1495,6 +1495,8 @@ function doSearch(txt){q=(txt||"").trim().toLowerCase();if(!q){return}var w=q.sp
 /* ---------- карта ---------- */
 var pos=null,posNote="",map=null,pins={},sel=null,mType="all",meMk=null,tileWarned=false,carList=[],carTimer=null;
 var TCOL={office:"#4f7cff",coworking:"#c2455f",hall:"#d9b81f",warehouse:"#d08b3a",shop:"#3f9a3a",catering:"#e0607e",production:"#7d8494",podcast:"#5c9fff"};
+function msMapPlace(l){return l.address?(l.address+' · адрес в объявлении, требует подтверждения'):('Район метро '+l.metro+' · точный адрес уточняется')}
+function msMapRoute(l,p){var dest=l.address||[l.lat,l.lng].join(',');var start=p?[p.lat,p.lng].join(','):'';return 'https://yandex.ru/maps/?rtext='+encodeURIComponent(start+'~'+dest)+'&rtt=mt'}
 function pinTxt(l){return l.unit==="час"?l.price+" ₽/ч":(l.price>=1000?Math.round(l.price/1000)+" тыс":l.price)+" ₽"}
 function visList(){var L=LISTINGS.filter(function(l){return l.lat&&(mType==="all"||l.type===mType)});if(pos)L=L.map(function(l){return{l:l,d:km(pos.lat,pos.lng,l.lat,l.lng)}}).sort(function(a,b){return a.d-b.d}).map(function(x){var l=x.l;l._d=x.d;return l});else L.forEach(function(l){l._d=null});return L}
 function rNear(){
@@ -1502,10 +1504,10 @@ function rNear(){
  if(!map){
   var chips='<button class="mchip on" data-mtype="all">Все</button>'+Object.keys(TYPES).map(function(k){return '<button class="mchip" data-mtype="'+k+'" style="--c:'+TCOL[k]+'"><i></i>'+TYPES[k]+'</button>'}).join("");
   el.innerHTML='<div id="mapc"></div><div class="mtop"><div class="msearch">'+svg("map")+'<span id="mcount">Москва</span><small>МосМесто</small></div><div class="mchips">'+chips+'</div></div><div class="mnote" id="mnote">Подложка карты загружается из интернета. Без сети видны только метки.</div><button class="mfab" data-act="fit" aria-label="Показать все">'+svg("web")+'</button><button class="mfab acc" id="locb" data-act="locate" aria-label="Где я">'+svg("near")+'</button><div class="mcar" id="mcar"></div>';
-  map=L.map("mapc",{zoomControl:false,tap:true,zoomSnap:.5}).setView([55.751,37.618],10.5);
+  map=L.map("mapc",{zoomControl:false,tap:true,zoomSnap:.5,preferCanvas:true,fadeAnimation:false}).setView([55.751,37.618],10.5);
   map.attributionControl.setPrefix(false);function farT(){$("#mapc").classList.toggle("far",map.getZoom()<12.5)}map.on("zoomend",farT);farT();
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,referrerPolicy:"origin",attribution:"© OpenStreetMap"}).on("tileerror",function(){if(!tileWarned){tileWarned=true;var n=$("#mnote");if(n)n.classList.add("on")}}).addTo(map);
-  LISTINGS.forEach(function(l){if(!l.lat)return;var m=L.marker([l.lat,l.lng],{icon:L.divIcon({className:"",html:'<div class="pin'+(l.type==="hall"?" hl":"")+'" style="--c:'+TCOL[l.type]+'">'+pinTxt(l)+'</div>',iconSize:[0,0]}),riseOnHover:true}).addTo(map);m.on("click",function(){select(l.id,false)});pins[l.id]=m});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,updateWhenIdle:true,keepBuffer:1,referrerPolicy:"origin",attribution:"© OpenStreetMap"}).on("tileerror",function(){if(!tileWarned){tileWarned=true;var n=$("#mnote");if(n)n.classList.add("on")}}).addTo(map);
+  LISTINGS.forEach(function(l){if(!l.lat)return;var m=L.marker([l.lat,l.lng],{icon:L.divIcon({className:"",html:'<div class="pin'+(l.type==="hall"?" hl":"")+'" style="--c:'+TCOL[l.type]+'">'+pinTxt(l)+'</div>',iconSize:[0,0]}),riseOnHover:true}).addTo(map);m.on("click",function(){select(l.id,false);itemSheet(l.id)});pins[l.id]=m});
   $("#mcar").addEventListener("scroll",function(){clearTimeout(carTimer);carTimer=setTimeout(function(){var c=$("#mcar"),w=c.firstChild?c.firstChild.getBoundingClientRect().width+12:1,i=Math.round(c.scrollLeft/w);if(carList[i]&&carList[i].id!==sel)select(carList[i].id,true)},140)});
   setTimeout(fitAll,120)
  }
@@ -1519,14 +1521,14 @@ function refresh(){
  if(sel&&!carList.some(function(l){return l.id===sel}))sel=null;
  paintSel()}
 function paintSel(){Object.keys(pins).forEach(function(id){var e=pins[id].getElement();if(e){var p=e.firstChild;p.classList.toggle("sel",id===sel);e.style.zIndex=id===sel?9999:""}});$$(".mc").forEach(function(c){c.classList.toggle("sel",c.dataset.sel===sel)})}
-function select(id,fromCar){var l=item(id);if(!l||!map)return;sel=id;vib(8);paintSel();var z=Math.max(map.getZoom(),13),p=map.project([l.lat,l.lng],z).add([0,70]);map.flyTo(map.unproject(p,z),z,{duration:.7});if(!fromCar){var c=$("#mcar"),i=carList.findIndex?carList.findIndex(function(x){return x.id===id}):0;if(i>-1&&c.firstChild){c.scrollTo({left:i*(c.firstChild.getBoundingClientRect().width+12),behavior:"smooth"})}}}
+function select(id,fromCar){var l=item(id);if(!l||!map)return;sel=id;vib(8);paintSel();var z=Math.max(map.getZoom(),13),p=map.project([l.lat,l.lng],z).add([0,70]);map.setView(map.unproject(p,z),z,{animate:false});if(!fromCar){var c=$("#mcar"),i=carList.findIndex?carList.findIndex(function(x){return x.id===id}):0;if(i>-1&&c.firstChild){c.scrollTo({left:i*(c.firstChild.getBoundingClientRect().width+12),behavior:"smooth"})}}}
 function locate(){
  var b=$("#locb");function done(){if(b)b.classList.remove("busy")}
  function setPos(la,ln){pos={lat:la,lng:ln};done();if(!map)return;if(meMk)map.removeLayer(meMk);meMk=L.marker([la,ln],{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[0,0]}),interactive:false,zIndexOffset:-100}).addTo(map);refresh();var n=carList.slice(0,3).map(function(l){return[l.lat,l.lng]});n.push([la,ln]);map.fitBounds(n,{paddingTopLeft:[40,130],paddingBottomRight:[40,260],maxZoom:15,animate:true});if(carList[0])setTimeout(function(){sel=carList[0].id;paintSel();$("#mcar").scrollTo({left:0})},700);vib(15)}
  if(DEMO){setPos(55.7652,37.6058);return}
  if(!navigator.geolocation){toast("Геолокация недоступна в этом браузере");return}
  if(b)b.classList.add("busy");
- navigator.geolocation.getCurrentPosition(function(p){setPos(p.coords.latitude,p.coords.longitude)},function(){done();toast("Нет доступа к геолокации. Разрешите её в настройках браузера")},{enableHighAccuracy:true,timeout:9000,maximumAge:60000})}
+ navigator.geolocation.getCurrentPosition(function(p){setPos(p.coords.latitude,p.coords.longitude)},function(){done();toast("Нет доступа к геолокации. Разрешите её в настройках браузера")},{enableHighAccuracy:false,timeout:8000,maximumAge:60000})}
 /* ---------- брони ---------- */
 var bTab="act";
 function rBooks(){
@@ -1585,9 +1587,9 @@ function openSheet(h){var s=$("#sheet");s.innerHTML=h;s.scrollTop=0;s.classList.
 function closeSheet(){stopCompass();$("#sheet").classList.remove("on");$("#dim").classList.remove("on")}
 function galleryPhotos(id){return [1,2,3].map(function(n){return 'gallery-'+id+'-'+n+'.jpg'})}
 function galleryButtons(){return '<button type="button" class="gal-arrow gal-prev" data-gal-step="-1" aria-label="Предыдущая фотография">‹</button><button type="button" class="gal-arrow gal-next" data-gal-step="1" aria-label="Следующая фотография">›</button><span class="gal-count" aria-live="polite">1 / 3</span>'}
-function galleryTrack(l){return '<div class="gal-track" aria-label="Листайте фотографии пальцем" tabindex="0">'+galleryPhotos(l.id).map(function(src,i){return '<div class="gal-slide"><img class="gal-photo" src="'+src+'" alt="'+esc(l.title)+' — фото '+(i+1)+'" draggable="false"></div>'}).join('')+'</div>'}
+function galleryTrack(l){return '<div class="gal-track" aria-label="Листайте фотографии пальцем" tabindex="0">'+galleryPhotos(l.id).map(function(src,i){return '<div class="gal-slide"><img class="gal-photo" loading="'+(i===0?"eager":"lazy")+'" decoding="async" src="'+src+'" alt="'+esc(l.title)+' — фото '+(i+1)+'" draggable="false"></div>'}).join('')+'</div>'}
 function galleryHtml(l,f){return '<div class="big item-gallery" data-gallery="'+l.id+'" data-gal-index="0">'+galleryTrack(l)+'<button class="gal-expand" type="button" data-gal-expand aria-label="Увеличить фотографию"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>'+galleryButtons()+'<button class="heart'+(f?" on":"")+'" data-fav="'+l.id+'" aria-label="В избранное">'+svg("heart")+'</button><div class="pp">'+money(l.price)+' <small>/ '+(l.unit==="час"?"час":"мес")+'</small></div></div><div class="gallery-caption"><span>Листайте фото пальцем</span><small>Изображения — визуализация</small></div>'}
-function updateGallery(el,i){el.dataset.galIndex=i;el.querySelector('.gal-count').textContent=(i+1)+' / 3';}
+function updateGallery(el,i){el.dataset.galIndex=i;el.querySelector('.gal-count').textContent=(i+1)+' / 3';var images=el.querySelectorAll('.gal-photo');if(images[i])images[i].loading='eager';if(images[i+1])images[i+1].loading='eager';}
 function setGallery(el,n,instant){var t=el.querySelector('.gal-track'),i=(n+3)%3;updateGallery(el,i);t.scrollTo({left:t.clientWidth*i,behavior:instant?'instant':'smooth'})}
 function galleryExpand(el){var l=item(el.dataset.gallery);if(!l)return;var dlg=document.getElementById('ms-gallery-view');if(!dlg){dlg=document.createElement('dialog');dlg.id='ms-gallery-view';dlg.setAttribute('aria-label','Галерея помещения');document.body.appendChild(dlg)}dlg.innerHTML='<div class="gallery-view" data-gallery="'+l.id+'" data-gal-index="0"><header><b>'+esc(l.title)+'</b><button type="button" class="gal-close" data-gal-close aria-label="Закрыть">×</button></header>'+galleryTrack(l)+galleryButtons()+'<p class="gal-note">Листайте пальцем · изображения — визуализация</p></div>';dlg.showModal();setGallery(dlg.querySelector('[data-gallery]'),+el.dataset.galIndex,true)}
 document.addEventListener('scroll',function(e){var t=e.target;if(t.classList&&t.classList.contains('gal-track')&&t.clientWidth){updateGallery(t.closest('[data-gallery]'),Math.max(0,Math.min(2,Math.round(t.scrollLeft/t.clientWidth))))}},true);
@@ -1601,7 +1603,7 @@ function itemSheet(id){var l=item(id);if(!l)return;viewedAdd(id);var f=favs().in
  var h='<div class="grip"></div>'+galleryHtml(l,f)+'<h3>'+esc(l.title)+'</h3><div class="meta">'+svg("pin").replace("<svg",'<svg width="15" height="15"')+(l.metro?"м. "+esc(l.metro):"")+(l.district?" · "+esc(l.district):"")+(d!=null?" · "+dtxt(d)+" от вас":"")+'</div>'+
  '<div class="facts">'+facts.slice(0,3).map(function(x){return '<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join("")+'</div>'+(facts.length>3?'<div class="facts">'+facts.slice(3,6).map(function(x){return '<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'}).join("")+'</div>':'')+
  '<div class="pills">'+am.map(function(p){return '<span class="pill">'+esc(p)+'</span>'}).join("")+'</div>'+(l.hourPrice&&l.unit!=="час"?'<div class="kv"><span>Почасовая</span><b>'+money(l.hourPrice)+' / час</b></div>':"")+
- revHtml(l)+'<div class="acts"><button class="btn" style="grid-column:1/-1" data-bkopen="'+l.id+'">'+svg("cal")+'Забронировать</button><button class="btn ghost" data-onmap="'+l.id+'">'+svg("map")+'На карте</button><button class="btn ghost" data-route="'+l.id+'">'+svg("route")+'Маршрут</button><button class="btn ghost" data-share="'+l.id+'">'+svg("share")+'Поделиться</button><a class="btn ghost" style="text-decoration:none" href="index.html#/item?id='+l.id+'">'+svg("web")+'На сайте</a></div>';
+ '<p class="meta ms-map-address">'+esc(msMapPlace(l))+'</p>'+revHtml(l)+'<div class="acts"><button class="btn" style="grid-column:1/-1" data-bkopen="'+l.id+'">'+svg("cal")+'Забронировать</button><button class="btn ghost" data-onmap="'+l.id+'">'+svg("map")+'На карте</button><button class="btn ghost" data-route="'+l.id+'">'+svg("route")+(l.address?"Маршрут":"К ориентиру")+'</button><button class="btn ghost" data-share="'+l.id+'">'+svg("share")+'Поделиться</button><a class="btn ghost" style="text-decoration:none" href="index.html#/item?id='+l.id+'">'+svg("web")+'На сайте</a></div>';
  openSheet(h)}
 /* бронирование */
 var BK=null,SKIP=null;
@@ -1673,7 +1675,7 @@ function catsHtml(){var n={},ex={};LISTINGS.forEach(function(l){n[l.type]=(n[l.t
  '<div class="sec rv"><h2>Категории</h2></div><div class="cats rv">'+Object.keys(TYPES).filter(function(k){return n[k]}).map(function(k){return '<button class="cat '+picOf(ex[k])+'" data-cat="'+k+'"><span>'+TYPES[k]+'<small>'+n[k]+' '+(n[k]%10===1&&n[k]!==11?"вариант":n[k]%10>1&&n[k]%10<5&&(n[k]<10||n[k]>20)?"варианта":"вариантов")+'</small></span></button>'}).join("")+'</div><div class="promo rv">'+svg("bolt")+'<div><b>Нужно сегодня?</b><p>Почасовая аренда: от 1 часа</p></div><button class="btn" data-act="urgent">Смотреть</button></div>'}
 document.addEventListener("click",function(e){var t=e.target,el;
  if(el=t.closest("[data-mtype]")){mType=el.dataset.mtype;refresh();fitAll();vib(6);return}
- if(el=t.closest("[data-sel]")){var id=el.dataset.sel;if(sel===id)itemSheet(id);else select(id,true);return}
+ if(el=t.closest("[data-sel]")){var id=el.dataset.sel;select(id,true);itemSheet(id);return}
  if(el=t.closest("[data-onmap]")){var id2=el.dataset.onmap;closeSheet();mType="all";go("near");setTimeout(function(){refresh();select(id2,false)},450);return}
  if(el=t.closest("[data-cat]")){var ty=el.dataset.cat,L=LISTINGS.filter(function(l){return l.type===ty});openSheet('<div class="grip"></div><h3>'+TYPES[ty]+'</h3><p class="meta" style="margin-bottom:14px">Найдено: '+L.length+'</p>'+L.map(function(l){return rrow(l)}).join(""));return}
  if(el=t.closest("[data-bkopen]")){bkOpen(el.dataset.bkopen);return}
@@ -1699,7 +1701,7 @@ document.addEventListener("click",function(e){var t=e.target;
  el=t.closest("[data-bk]");if(el){bkSheet(el.dataset.bk);return}
  el=t.closest("[data-keyof]");if(el){keyId=el.dataset.keyof;closeSheet();go("key");return}
  el=t.closest("[data-ics]");if(el){var b=books().filter(function(x){return String(x.id)===el.dataset.ics})[0];if(b)ics(b);return}
- el=t.closest("[data-route]");if(el){var l=item(el.dataset.route);if(l)window.open("https://yandex.ru/maps/?rtext=~"+l.lat+","+l.lng+"&rtt=mt","_blank","noopener");return}
+ el=t.closest("[data-route]");if(el){var l=item(el.dataset.route);if(l)window.open(msMapRoute(l,pos),"_blank","noopener");return}
  el=t.closest("[data-site]");if(el){location.href="index.html#/item?id="+el.dataset.site;return}
  el=t.closest("[data-share]");if(el){var l2=item(el.dataset.share);share(l2.title+" — МосМесто",location.origin+location.pathname.replace(/[^/]*$/,"")+"index.html#/item?id="+l2.id);return}
  el=t.closest("[data-install]");if(el){doInstall();return}
@@ -2331,5 +2333,5 @@ swInit();
 <style>
 .sheet:has(.item-gallery) .acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;max-width:100%;min-width:0}.sheet:has(.item-gallery) .acts .btn{width:100%;min-width:0;max-width:100%;padding:12px 8px;white-space:normal;line-height:1.2;text-align:center}.sheet:has(.item-gallery) .acts .btn:first-child{grid-column:1/-1;padding:14px}.sheet:has(.item-gallery) .acts .btn svg{flex:none;width:17px;height:17px}
 </style>
-</body>
+<style>.pin{transition:none}.pin::after{bottom:-5px;width:8px;height:8px;margin-left:-4px}.mc .th{flex-shrink:0}.ms-map-address{padding:10px 12px;border-radius:12px;background:var(--surface2);line-height:1.4}.leaflet-tile-pane{transition:none!important}.gal-photo{content-visibility:auto}</style></body>
 </html>
