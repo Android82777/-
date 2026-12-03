@@ -1926,18 +1926,34 @@ document.addEventListener("change",function(e){var t=e.target;
 function accs(){return lsGet("ms_accounts",[])}
 function lsW(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function authOpen(tab){tab=tab==="login"?"login":"reg";
- var f=tab==="reg"?'<input class="fld" name="n" placeholder="Имя и фамилия" autocomplete="name" required><input class="fld" name="e" type="email" placeholder="Почта" autocomplete="email" required><input class="fld" name="p" type="tel" inputmode="tel" placeholder="Телефон, 10 цифр после +7" autocomplete="tel-national" required>':'<input class="fld" name="q" placeholder="Почта или телефон" autocomplete="username" required>';
- openSheet('<div class="grip"></div><h3>МосМесто ID</h3><p class="meta" style="margin-bottom:12px">Один аккаунт для сайта и приложения на этом устройстве</p><div class="atabs"><button type="button" data-atab="reg" class="'+(tab==="reg"?"on":"")+'">Регистрация</button><button type="button" data-atab="login" class="'+(tab==="login"?"on":"")+'">Вход</button></div>'+(tab==="login"&&bioGet()?bioBtn():"")+'<form id="authf" data-mode="'+tab+'" class="aform">'+f+'<p class="meta" id="aerr" style="color:#ff7a7a;min-height:18px;margin:0"></p><button class="btn" style="width:100%">'+(tab==="reg"?"Создать аккаунт":"Войти")+'</button></form>')}
+ var f=tab==="reg"?'<input class="fld" name="n" placeholder="Имя и фамилия" autocomplete="name" required><input class="fld" name="e" type="email" placeholder="Почта" autocomplete="email" required><input class="fld" name="p" type="tel" inputmode="tel" placeholder="Телефон, 10 цифр после +7" autocomplete="tel-national" required>':'<input class="fld" name="q" type="email" placeholder="Электронная почта" autocomplete="email" required>';
+ openSheet('<div class="grip"></div><h3>МосМесто ID</h3><p class="meta" style="margin-bottom:12px">Учебный режим: один локальный аккаунт. Настоящие письма не отправляются. Не вводите реальные персональные данные.</p><div class="atabs"><button type="button" data-atab="reg" class="'+(tab==="reg"?"on":"")+'">Регистрация</button><button type="button" data-atab="login" class="'+(tab==="login"?"on":"")+'">Вход</button></div>'+(tab==="login"&&bioGet()?bioBtn():"")+'<form id="authf" data-mode="'+tab+'" class="aform">'+f+'<p class="meta" id="aerr" style="color:#ff7a7a;min-height:18px;margin:0"></p><button class="btn" style="width:100%">'+"Получить код"+'</button></form>')}
 function signedIn(u,msg){lsW("ms_user",u);closeSheet();buildTabs();render(cur);toast(msg)}
+function msDemoCode(){var n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)}
+function msAppCode(u,isNew){
+ var current=user(),viaSite=!DEMO&&current&&current.email===u.email, pending={email:u.email,code:msDemoCode(),until:Date.now()+300000};
+ function publish(){if(viaSite)try{localStorage.setItem("ms_demo_app_request",JSON.stringify(pending))}catch(e){viaSite=false}}
+ publish();
+ openSheet('<div class="grip"></div><h3>МосМесто ID</h3><p class="meta">Подтверждение электронной почты</p><p class="ms-id-note">Учебный режим. '+(viaSite?'Откройте личный кабинет сайта в том же браузере, чтобы увидеть код.':'Демо-код отображается ниже, настоящее письмо не отправляется.')+'</p>'+(viaSite?'<a class="btn ghost" href="index.html#/account" target="_blank" rel="noopener">Открыть личный кабинет сайта</a>':'<div class="ms-id-ticket"><small>Демо-письмо · '+esc(u.email)+'</small><b data-demo-code></b></div>')+'<form class="aform" id="ms-app-code"><input class="fld ms-id-pin" name="pin" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="000000" required><p class="meta" style="color:#ff7a7a" aria-live="polite" id="ms-app-error"></p><button class="btn">Подтвердить</button></form><button class="btn ghost" id="ms-app-resend" style="width:100%;margin-top:12px">Получить новый код</button>');
+ function paint(){var b=$("[data-demo-code]");if(b)b.textContent=pending.code}
+ paint();
+ $("#ms-app-resend").onclick=function(){var old=pending.code;do{pending.code=msDemoCode()}while(old===pending.code);pending.until=Date.now()+300000;publish();paint();$("#ms-app-code").elements.pin.value="";$("#ms-app-error").textContent=""};
+ $("#ms-app-code").onsubmit=function(e){e.preventDefault();var er=$("#ms-app-error");if(!pending||Date.now()>pending.until){er.textContent="Код истёк. Запросите новый.";return}
+ if(viaSite){var q=lsGet("ms_demo_app_request",null);if(!q||q.email!==pending.email||q.code!==pending.code||q.until!==pending.until){er.textContent="Запрос устарел. Получите новый код.";return}}
+ if(e.target.elements.pin.value.trim()!==pending.code){er.textContent="Неверный код";return}
+ pending=null;if(viaSite)try{localStorage.removeItem("ms_demo_app_request")}catch(e){}
+ if(isNew&&!DEMO){var l=accs();if(!l.some(function(x){return x.email===u.email}))l.push(u);lsW("ms_accounts",l)}
+ signedIn(u,isNew?"Демо-аккаунт создан":"Вы вошли в демо-аккаунт")};
+}
 function authSubmit(f){var m=f.dataset.mode,er=$("#aerr"),v=function(n){return(f.elements[n].value||"").trim()};
  if(m==="reg"){var n=v("n"),e=v("e").toLowerCase(),d=v("p").replace(/\D/g,"").slice(-10);
   if(n.length<2){er.textContent="Введите имя";return}if(!/^\S+@\S+\.\S+$/.test(e)){er.textContent="Проверьте почту";return}if(d.length!==10){er.textContent="Телефон: 10 цифр после +7";return}
-  var u={name:n,email:e,phone:"+7 "+d,since:new Date().toISOString()},l=accs().filter(function(a){return a.email!==e});l.push(u);lsW("ms_accounts",l);signedIn(u,"Аккаунт создан. Добро пожаловать!")}
- else{var q=v("q").toLowerCase(),dg=q.replace(/\D/g,"").slice(-10),a=accs().filter(function(x){return x.email===q||(dg.length===10&&String(x.phone).replace(/\D/g,"").slice(-10)===dg)})[0];
-  if(!a){er.textContent="Аккаунт не найден на этом устройстве — зарегистрируйтесь";return}signedIn(a,"С возвращением, "+String(a.name).split(" ")[0]+"!")}}
+  var existing=accs().find(function(x){return x.email===e});msAppCode(existing||{name:n,email:e,phone:"+7 "+d,since:new Date().toISOString()},!existing)}
+ else{var q=v("q").toLowerCase(),u=accs().find(function(x){return x.email===q});if(!u){er.textContent="Локальный аккаунт не найден. Зарегистрируйтесь на этом устройстве.";return}msAppCode(u,false)}}
 document.addEventListener("submit",function(e){if(e.target.id==="authf"){e.preventDefault();authSubmit(e.target)}});
 document.addEventListener("click",function(e){var t=e.target,el;
- if(el=t.closest("[data-auth]")){authOpen(el.dataset.auth)}
+ if(t.closest("[data-demo-site-confirm]")){var u=user();if(u&&!DEMO)msAppCode(u,false)}
+ else if(el=t.closest("[data-auth]")){authOpen(el.dataset.auth)}
  else if(el=t.closest("[data-atab]")){authOpen(el.dataset.atab)}
  else if(t.closest("[data-signout]")){try{localStorage.removeItem("ms_user")}catch(x){}buildTabs();render(cur);toast("Вы вышли из аккаунта")}});
 /* свайп вниз закрывает шторку */
@@ -2193,7 +2209,7 @@ function rProf(){
  lrow("home","Кабинет арендодателя","Календарь, цены, статистика",go_,'data-own')+
  lrow("help","Помощь и поддержка","",go_,'data-help')+
  lrow("info","О приложении","",go_,'data-about')+'</div>'+
- (u&&!DEMO?'<button class="outb rv" data-signout>'+svg("logout")+'Выйти из аккаунта</button>':'');
+ (u&&!DEMO?'<button class="btn ghost rv" style="width:100%;margin-bottom:10px" data-demo-site-confirm>Демо: подтвердить вход через сайт</button><button class="outb rv" data-signout>'+svg("logout")+'Выйти из аккаунта</button>':'');
  $("#s-me").innerHTML=h}
 IC.doc=IC.doc||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>';
 
@@ -2333,5 +2349,5 @@ swInit();
 <style>
 .sheet:has(.item-gallery) .acts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;max-width:100%;min-width:0}.sheet:has(.item-gallery) .acts .btn{width:100%;min-width:0;max-width:100%;padding:12px 8px;white-space:normal;line-height:1.2;text-align:center}.sheet:has(.item-gallery) .acts .btn:first-child{grid-column:1/-1;padding:14px}.sheet:has(.item-gallery) .acts .btn svg{flex:none;width:17px;height:17px}
 </style>
-<style>.pin{transition:none}.pin::after{bottom:-5px;width:8px;height:8px;margin-left:-4px}.mc .th{flex-shrink:0}.ms-map-address{padding:10px 12px;border-radius:12px;background:var(--surface2);line-height:1.4}.leaflet-tile-pane{transition:none!important}.gal-photo{content-visibility:auto}</style></body>
+<style>.pin{transition:none}.pin::after{bottom:-5px;width:8px;height:8px;margin-left:-4px}.mc .th{flex-shrink:0}.ms-map-address{padding:10px 12px;border-radius:12px;background:var(--surface2);line-height:1.4}.leaflet-tile-pane{transition:none!important}.gal-photo{content-visibility:auto}</style><style>.ms-id-note{font-size:13px;line-height:1.55;color:var(--muted);margin:12px 0}.ms-id-ticket{display:grid;gap:8px;padding:17px;border-radius:16px;border:1px solid var(--line);background:var(--surface2);text-align:center;margin:15px 0}.ms-id-ticket b{font-size:30px;letter-spacing:.18em;color:var(--text);font-variant-numeric:tabular-nums}.ms-id-pin{text-align:center;font-size:24px;letter-spacing:.2em}</style></body>
 </html>
