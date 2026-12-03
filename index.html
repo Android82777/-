@@ -7006,26 +7006,15 @@ var qrcode = function() {
     },
 
     // регистрация в окне МосМесто ID
-    register: function (form) {
-      var u = { name: form.fio.value.trim(), email: form.email.value.trim().toLowerCase(), phone: "+7 " + form.phone.value.trim(), since: new Date().toISOString() };
-      var list = accounts().filter(function (a) { return a.email !== u.email; });
-      list.push(u);
-      store.set("accounts", list);
-      signIn(u, "Аккаунт создан. Добро пожаловать, " + (u.name.split(" ")[1] || u.name) + "!");
+    register: function(form){
+      var email=form.email.value.trim().toLowerCase(), existing=accounts().find(function(a){return a.email===email;});
+      var u=existing||{name:form.fio.value.trim(),email:email,phone:"+7 "+form.phone.value.trim(),since:new Date().toISOString()};
+      msSiteCode(u,!existing);
     },
-
-    // вход по почте или телефону
-    login: function (form) {
-      var q = form.login.value.trim().toLowerCase(), digits = q.replace(/\D/g, "").slice(-10);
-      var found = accounts().filter(function (a) {
-        return a.email === q || (digits.length === 10 && a.phone.replace(/\D/g, "").slice(-10) === digits);
-      })[0];
-      if (!found) {
-        var err = form.querySelector(".error-text");
-        err.textContent = "Аккаунт не найден на этом устройстве — зарегистрируйтесь, это займёт минуту.";
-        return;
-      }
-      signIn(found, "С возвращением, " + (found.name.split(" ")[1] || found.name) + "!");
+    login: function(form){
+      var q=form.login.value.trim().toLowerCase(),found=accounts().find(function(a){return a.email===q});
+      if(!found){form.querySelector(".error-text").textContent="Локальный аккаунт не найден. Зарегистрируйтесь на этом устройстве.";return;}
+      msSiteCode(found,false);
     },
 
     // заявка на подбор помещения (главная)
@@ -7093,26 +7082,52 @@ var qrcode = function() {
   }
   var LOGO_YA = "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='12' fill='#fc3f1d'/><path d='M13.3 6.5h-1.2c-2.1 0-3.2 1.1-3.2 2.7 0 1.8.8 2.7 2.4 3.8l1.3.9-3.7 5.6H6.2l3.4-5c-1.9-1.4-3-2.6-3-4.9 0-2.8 2-4.7 5.5-4.7h3.6V19h-2.4z' fill='#fff'/></svg>";
   var LOGO_SBP = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M3 4l4 7v6l-4 3z' fill='#5b57a2'/><path d='M7 11l4-7h9l-9 7z' fill='#d90751'/><path d='M7 17l4-6h9l-9 6z' fill='#fab718'/><path d='M3 20l8-3 9 0-9 3z' fill='#1d9f4c'/><path d='M7 11h4v6H7z' fill='#0f8ddb'/></svg>";
+  function msDemoCode(){var n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)}
+  var msSitePending=null;
+  function msSiteCode(u,isNew){
+    var m=$("#auth-modal"),p=m.querySelector(".modal-panel");
+    msSitePending={u:u,isNew:isNew,code:msDemoCode(),until:Date.now()+300000};
+    var prev=p.querySelector(".ms-id-code");if(prev)prev.remove();
+    p.querySelectorAll(".auth-tabs,.auth-form,.auth-alt,.ms-id-note").forEach(function(e){e.hidden=true});
+    var el=document.createElement("section");el.className="ms-id-code";
+    el.innerHTML="<h3>Подтверждение почты</h3><p class='ms-id-note'>Демонстрационное сообщение для "+esc(u.email)+". Письмо не отправляется.</p><div class='ms-id-ticket'><small>Демо-код · действует 5 минут</small><b data-code-display></b></div><form><label for='ms-id-pin'>Введите 6 цифр</label><input id='ms-id-pin' class='input ms-id-pin' inputmode='numeric' maxlength='6' pattern='[0-9]{6}' autocomplete='one-time-code' required><p class='error-text' aria-live='polite'></p><button class='btn full neon-btn' type='submit'>Подтвердить</button></form><button type='button' class='link-btn' data-code-resend>Получить новый код</button><button type='button' class='link-btn' data-code-back>Назад</button>";
+    p.appendChild(el);
+    function paint(){el.querySelector("[data-code-display]").textContent=msSitePending.code;el.querySelector("#ms-id-pin").value="";}
+    paint();el.querySelector("form").addEventListener("submit",function(e){e.preventDefault();var q=msSitePending,err=el.querySelector(".error-text");if(!q||Date.now()>q.until){err.textContent="Код истёк. Запросите новый.";return}if(el.querySelector("#ms-id-pin").value.trim()!==q.code){err.textContent="Неверный код";return}msSitePending=null;if(q.isNew){var list=accounts();if(!list.some(function(a){return a.email===q.u.email}))list.push(q.u);store.set("accounts",list)}signIn(q.u,q.isNew?"Демо-аккаунт создан":"Вы вошли в демо-аккаунт")});
+    el.querySelector("[data-code-resend]").onclick=function(){var old=msSitePending.code;do{msSitePending.code=msDemoCode()}while(old===msSitePending.code);msSitePending.until=Date.now()+300000;paint();el.querySelector(".error-text").textContent=""};
+    el.querySelector("[data-code-back]").onclick=function(){msSiteReset();switchTab(isNew?"register":"login")};
+    el.querySelector("#ms-id-pin").focus();
+  }
+  function msSiteReset(){msSitePending=null;var m=$("#auth-modal");if(!m)return;var el=m.querySelector(".ms-id-code");if(el)el.remove();m.querySelectorAll(".auth-tabs,.auth-form,.auth-alt,.ms-id-note").forEach(function(e){e.hidden=false})}
+  function msAppApproval(){
+    var box=$("#account"),u=user();if(!box)return;var card=box.querySelector(".ms-app-approval"),q;
+    try{q=JSON.parse(localStorage.getItem("ms_demo_app_request")||"null")}catch(e){}
+    if(!u||!q||q.email!==u.email||Date.now()>q.until){if(card)card.remove();return}
+    if(!card){card=document.createElement("section");card.className="glass-card ms-app-approval";box.prepend(card)}
+    card.innerHTML="<h3>Запрос входа в приложение</h3><p>Учебная демонстрация · только этот браузерный профиль</p><div class='ms-id-ticket'><small>Одноразовый демо-код</small><b></b></div>";
+    card.querySelector("b").textContent=q.code;
+  }
+  window.addEventListener("storage",function(e){if(e.key==="ms_demo_app_request")msAppApproval()});
+  window.addEventListener("focus",msAppApproval);
   function authHtml() {
     var phone = "<div class='field'><div class='phone-wrap'><span class='cc'>+7</span><input class='input' name='phone' type='tel' inputmode='tel' placeholder='(000) 000-00-00' data-v='phone' data-mask='phone' autocomplete='tel-national'></div><div class='error-text'></div></div>";
     return "<div class='modal-backdrop' data-close></div>" +
       "<div class='modal-panel' role='dialog' aria-modal='true' aria-labelledby='auth-title'>" +
       "<button class='modal-close' type='button' data-close aria-label='Закрыть'>×</button>" +
       "<div class='id-logo' id='auth-title'>МосМесто <b>ID</b></div>" +
-      "<p class='id-sub'>Один аккаунт для броней, документов и цифровых ключей</p>" +
+      "<p class='id-sub'>Один локальный аккаунт для сайта и приложения</p>" +
       "<div class='auth-tabs' role='tablist'><button type='button' role='tab' data-tab='login'>Вход</button><button type='button' role='tab' data-tab='register'>Регистрация</button></div>" +
       "<form class='auth-form' data-form='login' data-pane='login'>" +
-        "<div class='field'><input class='input' name='login' type='text' placeholder='Почта или телефон' data-v='required' autocomplete='username'><div class='error-text'></div></div>" +
-        "<button class='btn full neon-btn' type='submit'>Войти</button></form>" +
+        "<div class='field'><input class='input' name='login' type='email' placeholder='Электронная почта' data-v='email' autocomplete='email'><div class='error-text'></div></div>" +
+        "<button class='btn full neon-btn' type='submit'>Получить код</button></form>" +
       "<form class='auth-form' data-form='register' data-pane='register'>" +
         "<div class='field'><input class='input' name='fio' type='text' placeholder='Фамилия и имя' data-v='fio' autocomplete='name'><div class='error-text'></div></div>" +
         "<div class='field'><input class='input' name='email' type='email' placeholder='Электронная почта' data-v='email' autocomplete='email'><div class='error-text'></div></div>" +
         phone +
         "<label class='switch-row'><input class='switch' type='checkbox' name='agree' data-v='consent' checked><span>Согласен с <a href='privacy.html' data-close>политикой конфиденциальности</a></span></label>" +
-        "<button class='btn full neon-btn' type='submit'>Создать аккаунт</button></form>" +
-      "<div class='auth-alt'><span class='auth-or'>или быстрый вход</span>" +
-        "<button type='button' class='alt-btn' data-alt='Яндекс ID'>" + LOGO_YA + "Войти с Яндекс ID</button>" +
-        "<button type='button' class='alt-btn' data-alt='СБП / T-ID'>" + LOGO_SBP + "Войти по СБП / T-ID</button></div>" +
+        "<button class='btn full neon-btn' type='submit'>Получить код</button></form>" +
+      "<p class='ms-id-note'>Учебный режим: код отображается на экране, письмо не отправляется. Не вводите реальные персональные данные.</p><div class='auth-alt'><span class='auth-or'>Другой способ входа</span>" +
+        "<button type='button' class='alt-btn' data-alt='Яндекс ID'>" + LOGO_YA + "Яндекс ID <small>Скоро</small></button></div>" +
       "</div>";
   }
   function openAuth(tab, next) {
@@ -7145,6 +7160,7 @@ var qrcode = function() {
     $$("[data-pane]", m).forEach(function (f) { f.classList.toggle("hidden", f.dataset.pane !== tab); });
   }
   function closeAuth() {
+    msSiteReset();
     var m = $("#auth-modal");
     if (m) m.classList.remove("open");
     unlockScroll();
@@ -7466,6 +7482,7 @@ var qrcode = function() {
     var u = user();
     if (!u) { $("#account-guest").classList.remove("hidden"); return; }
     box.classList.remove("hidden");
+    msAppApproval();
     var pk = planKey(), p = PLANS[pk], ap = activePlan(), now = Date.now();
     var all = bookings(), active = activeBookings();
     active.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
@@ -8345,5 +8362,5 @@ body main>section.section.dark:not(.hero) .muted{color:var(--muted)}
 @media(max-width:640px){.listing:not(.ip-hero) .body{padding:16px}.art-feature .art-text{padding:20px}.art-head{padding-bottom:18px}.offer-card .body{padding:22px}.about .glass-grid .glass-card{padding:23px}.ms-term-card{border-radius:16px}}
 @media(max-width:520px){:root:root .offer-card{grid-template-columns:1fr}}
 :root[data-ms-density="compact"] .listing:not(.ip-hero) .body{padding:17px}:root[data-ms-density="compact"] .ms-term-steps .ms-term-card{padding:17px}
-</style></body>
+</style><style>.ms-id-note{font-size:13px;color:var(--muted);line-height:1.55;margin:9px 0}.ms-id-code{display:grid;gap:12px}.ms-id-code h3{margin:0}.ms-id-code form{display:grid;gap:9px}.ms-id-ticket{padding:17px;border-radius:15px;background:var(--glass);border:1px solid var(--glass-line);text-align:center;display:grid;gap:8px}.ms-id-ticket b{font-size:30px;letter-spacing:.18em;color:var(--neon);font-variant-numeric:tabular-nums}.ms-id-pin{text-align:center;font-size:24px;letter-spacing:.2em}.ms-app-approval{margin:0 0 18px}.ms-id-code .link-btn{justify-self:center}#auth-modal [hidden]{display:none!important}.alt-btn small{margin-left:auto;color:var(--muted)}</style></body>
 </html>
