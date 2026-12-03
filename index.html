@@ -1296,6 +1296,7 @@ body { background: var(--bg); color: var(--fg); transition: background .25s, col
 .alt-btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid rgba(127,127,140,.3); background: transparent; color: inherit; font: inherit; font-size: calc(14px * var(--ms-font-scale, 1)); font-weight: 600; cursor: pointer; transition: border-color .2s, background .2s; }
 .alt-btn:hover { border-color: var(--neon); background: rgba(143,125,255,.08); }
 .alt-btn svg { width: 22px; height: 22px; }
+.alt-btn.ms-yandex-pending{justify-content:flex-start;gap:12px;padding:13px 15px;cursor:default;opacity:1}.alt-btn.ms-yandex-pending:hover{border-color:rgba(127,127,140,.3);background:transparent}.ms-yandex-pending svg{flex:none}.ms-yandex-title{flex:1;text-align:left}.alt-btn .ms-yandex-badge{white-space:nowrap;flex:none;font-size:12px;font-weight:600;line-height:1.35;padding:5px 9px;border-radius:7px;background:rgba(128,128,150,.13);border:1px solid rgba(128,128,150,.17);color:var(--muted);margin-left:auto}
 body.modal-lock { overflow: hidden; }
 
 /* =====================================================================
@@ -3027,7 +3028,7 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
 <section class="hero bg-night ap-hero">
   <div class="wrap">
     <div>
-      <span class="ap-badge"><i></i>Версия 2.2 · МосМесто для телефона</span>
+      <span class="ap-badge"><i></i>МосМесто для телефона</span>
       <h1>Приложение <em>МосМесто</em> — аренда у вас в кармане</h1>
       
       <div class="ap-cta">
@@ -6652,7 +6653,7 @@ var qrcode = function() {
       function renderSlide(){try{var d=root.contentDocument;if(!d)return;var dim=d.querySelector('#dim.on');if(dim)dim.click();var nav=d.querySelector('[data-tab="'+slides[ti][0]+'"]');if(!nav)return;nav.click();if(ti===1){var item=d.querySelector('#s-home [data-open]');if(item)item.click()}if(ti===6){var gear=d.querySelector('#s-me [data-tab-go="set"]');if(gear)gear.click();var icon=d.querySelector('#s-set [data-app-appearance="icon"]');if(icon)icon.click()}}catch(e){}}
       function change(i){ti=(i+slides.length)%slides.length;renderSlide();schedule()}
       root.addEventListener('load',function(){if(started&&tour.isConnected){loaded=true;renderSlide();schedule()}});
-      function show(inView){visible=inView;tour.classList.toggle('ms-demo-visible',visible);if(visible&&!started){started=true;root.src='app.html?demo=1&v=2.2#home'}schedule()}
+      function show(inView){visible=inView;tour.classList.toggle('ms-demo-visible',visible);if(visible&&!started){started=true;root.src='app.html?demo=1&v=2.3#home'}schedule()}
       if('IntersectionObserver' in window){observer=new IntersectionObserver(function(entries){show(entries[0].isIntersecting)},{threshold:0.05});observer.observe(tour)}else{show(true)}
       document.addEventListener('visibilitychange',schedule);var settingObserver=new MutationObserver(schedule);settingObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-ms-motion']});var cleanup=new MutationObserver(function(){if(!tour.isConnected){stop();if(observer)observer.disconnect();cleanup.disconnect();settingObserver.disconnect();document.removeEventListener('visibilitychange',schedule)}});cleanup.observe(document.querySelector('main'),{childList:true});}
 
@@ -7006,26 +7007,15 @@ var qrcode = function() {
     },
 
     // регистрация в окне МосМесто ID
-    register: function (form) {
-      var u = { name: form.fio.value.trim(), email: form.email.value.trim().toLowerCase(), phone: "+7 " + form.phone.value.trim(), since: new Date().toISOString() };
-      var list = accounts().filter(function (a) { return a.email !== u.email; });
-      list.push(u);
-      store.set("accounts", list);
-      signIn(u, "Аккаунт создан. Добро пожаловать, " + (u.name.split(" ")[1] || u.name) + "!");
+    register: function(form){
+      var email=form.email.value.trim().toLowerCase(), existing=accounts().find(function(a){return a.email===email;});
+      var u=existing||{name:form.fio.value.trim(),email:email,phone:"+7 "+form.phone.value.trim(),since:new Date().toISOString()};
+      msSiteCode(u,!existing);
     },
-
-    // вход по почте или телефону
-    login: function (form) {
-      var q = form.login.value.trim().toLowerCase(), digits = q.replace(/\D/g, "").slice(-10);
-      var found = accounts().filter(function (a) {
-        return a.email === q || (digits.length === 10 && a.phone.replace(/\D/g, "").slice(-10) === digits);
-      })[0];
-      if (!found) {
-        var err = form.querySelector(".error-text");
-        err.textContent = "Аккаунт не найден на этом устройстве — зарегистрируйтесь, это займёт минуту.";
-        return;
-      }
-      signIn(found, "С возвращением, " + (found.name.split(" ")[1] || found.name) + "!");
+    login: function(form){
+      var q=form.login.value.trim().toLowerCase(),found=accounts().find(function(a){return a.email===q});
+      if(!found){form.querySelector(".error-text").textContent="Локальный аккаунт не найден. Зарегистрируйтесь на этом устройстве.";return;}
+      msSiteCode(found,false);
     },
 
     // заявка на подбор помещения (главная)
@@ -7080,39 +7070,75 @@ var qrcode = function() {
 
   // ---------- окно МосМесто ID (вход и регистрация) ----------
   var authNext = null;
+
+function msIdSuccess(isNew){
+ var previous=document.querySelector('.ms-id-success-overlay');if(previous)previous.remove();
+ var overlay=document.createElement('div');overlay.className='ms-id-success-overlay';overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');
+ overlay.innerHTML='<div class="ms-id-success-card"><div class="ms-id-success-brand">МосМесто <b>ID</b></div><div class="ms-id-success-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 16l6 6 12-13"/></svg></div><h2></h2><p></p><small>Учебный режим · локальный аккаунт</small></div>';
+ overlay.querySelector('h2').textContent=isNew?'Добро пожаловать!':'С возвращением!';
+ overlay.querySelector('p').textContent=isNew?'Ваш профиль готов.':'Вход выполнен.';
+ document.body.appendChild(overlay);setTimeout(function(){overlay.classList.add('leaving');setTimeout(function(){overlay.remove()},230)},1550);
+}
+
   function signIn(u, message) {
     store.set("user", u);
     closeAuth();
     initHeader();
-    toast(message);
+    msIdSuccess(message === "Демо-аккаунт создан");
     var next = authNext;
     authNext = null;
     if (next) go(next);
     else if (SPA) render();
-    else setTimeout(function () { location.reload(); }, 700);
+    else setTimeout(function () { location.reload(); }, 1850);
   }
   var LOGO_YA = "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='12' r='12' fill='#fc3f1d'/><path d='M13.3 6.5h-1.2c-2.1 0-3.2 1.1-3.2 2.7 0 1.8.8 2.7 2.4 3.8l1.3.9-3.7 5.6H6.2l3.4-5c-1.9-1.4-3-2.6-3-4.9 0-2.8 2-4.7 5.5-4.7h3.6V19h-2.4z' fill='#fff'/></svg>";
   var LOGO_SBP = "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M3 4l4 7v6l-4 3z' fill='#5b57a2'/><path d='M7 11l4-7h9l-9 7z' fill='#d90751'/><path d='M7 17l4-6h9l-9 6z' fill='#fab718'/><path d='M3 20l8-3 9 0-9 3z' fill='#1d9f4c'/><path d='M7 11h4v6H7z' fill='#0f8ddb'/></svg>";
+  function msDemoCode(){var n=new Uint32Array(1);crypto.getRandomValues(n);return String(100000+n[0]%900000)}
+  var msSitePending=null;
+  function msSiteCode(u,isNew){
+    var m=$("#auth-modal"),p=m.querySelector(".modal-panel");
+    msSitePending={u:u,isNew:isNew,code:msDemoCode(),until:Date.now()+300000};
+    var prev=p.querySelector(".ms-id-code");if(prev)prev.remove();
+    p.querySelectorAll(".auth-tabs,.auth-form,.auth-alt,.ms-id-note").forEach(function(e){e.hidden=true});
+    var el=document.createElement("section");el.className="ms-id-code";
+    el.innerHTML="<h3>Подтверждение почты</h3><p class='ms-id-note'>Демонстрационное сообщение для "+esc(u.email)+". Письмо не отправляется.</p><div class='ms-id-ticket'><small>Демо-код · действует 5 минут</small><b data-code-display></b></div><form><label for='ms-id-pin'>Введите 6 цифр</label><input id='ms-id-pin' class='input ms-id-pin' inputmode='numeric' maxlength='6' pattern='[0-9]{6}' autocomplete='one-time-code' required><p class='error-text' aria-live='polite'></p><button class='btn full neon-btn' type='submit'>Подтвердить</button></form><button type='button' class='link-btn' data-code-resend>Получить новый код</button><button type='button' class='link-btn' data-code-back>Назад</button>";
+    p.appendChild(el);
+    function paint(){el.querySelector("[data-code-display]").textContent=msSitePending.code;el.querySelector("#ms-id-pin").value="";}
+    paint();el.querySelector("form").addEventListener("submit",function(e){e.preventDefault();var q=msSitePending,err=el.querySelector(".error-text");if(!q||Date.now()>q.until){err.textContent="Код истёк. Запросите новый.";return}if(el.querySelector("#ms-id-pin").value.trim()!==q.code){err.textContent="Неверный код";return}msSitePending=null;if(q.isNew){var list=accounts();if(!list.some(function(a){return a.email===q.u.email}))list.push(q.u);store.set("accounts",list)}signIn(q.u,q.isNew?"Демо-аккаунт создан":"Вы вошли в демо-аккаунт")});
+    el.querySelector("[data-code-resend]").onclick=function(){var old=msSitePending.code;do{msSitePending.code=msDemoCode()}while(old===msSitePending.code);msSitePending.until=Date.now()+300000;paint();el.querySelector(".error-text").textContent=""};
+    el.querySelector("[data-code-back]").onclick=function(){msSiteReset();switchTab(isNew?"register":"login")};
+    el.querySelector("#ms-id-pin").focus();
+  }
+  function msSiteReset(){msSitePending=null;var m=$("#auth-modal");if(!m)return;var el=m.querySelector(".ms-id-code");if(el)el.remove();m.querySelectorAll(".auth-tabs,.auth-form,.auth-alt,.ms-id-note").forEach(function(e){e.hidden=false})}
+  function msAppApproval(){
+    var box=$("#account"),u=user();if(!box)return;var card=box.querySelector(".ms-app-approval"),q;
+    try{q=JSON.parse(localStorage.getItem("ms_demo_app_request")||"null")}catch(e){}
+    if(!u||!q||q.email!==u.email||Date.now()>q.until){if(card)card.remove();return}
+    if(!card){card=document.createElement("section");card.className="glass-card ms-app-approval";box.prepend(card)}
+    card.innerHTML="<h3>Запрос входа в приложение</h3><p>Учебная демонстрация · только этот браузерный профиль</p><div class='ms-id-ticket'><small>Одноразовый демо-код</small><b></b></div>";
+    card.querySelector("b").textContent=q.code;
+  }
+  window.addEventListener("storage",function(e){if(e.key==="ms_demo_app_request")msAppApproval()});
+  window.addEventListener("focus",msAppApproval);
   function authHtml() {
     var phone = "<div class='field'><div class='phone-wrap'><span class='cc'>+7</span><input class='input' name='phone' type='tel' inputmode='tel' placeholder='(000) 000-00-00' data-v='phone' data-mask='phone' autocomplete='tel-national'></div><div class='error-text'></div></div>";
     return "<div class='modal-backdrop' data-close></div>" +
       "<div class='modal-panel' role='dialog' aria-modal='true' aria-labelledby='auth-title'>" +
       "<button class='modal-close' type='button' data-close aria-label='Закрыть'>×</button>" +
       "<div class='id-logo' id='auth-title'>МосМесто <b>ID</b></div>" +
-      "<p class='id-sub'>Один аккаунт для броней, документов и цифровых ключей</p>" +
+      "<p class='id-sub'>Один локальный аккаунт для сайта и приложения</p>" +
       "<div class='auth-tabs' role='tablist'><button type='button' role='tab' data-tab='login'>Вход</button><button type='button' role='tab' data-tab='register'>Регистрация</button></div>" +
       "<form class='auth-form' data-form='login' data-pane='login'>" +
-        "<div class='field'><input class='input' name='login' type='text' placeholder='Почта или телефон' data-v='required' autocomplete='username'><div class='error-text'></div></div>" +
-        "<button class='btn full neon-btn' type='submit'>Войти</button></form>" +
+        "<div class='field'><input class='input' name='login' type='email' placeholder='Электронная почта' data-v='email' autocomplete='email'><div class='error-text'></div></div>" +
+        "<button class='btn full neon-btn' type='submit'>Получить код</button></form>" +
       "<form class='auth-form' data-form='register' data-pane='register'>" +
         "<div class='field'><input class='input' name='fio' type='text' placeholder='Фамилия и имя' data-v='fio' autocomplete='name'><div class='error-text'></div></div>" +
         "<div class='field'><input class='input' name='email' type='email' placeholder='Электронная почта' data-v='email' autocomplete='email'><div class='error-text'></div></div>" +
         phone +
         "<label class='switch-row'><input class='switch' type='checkbox' name='agree' data-v='consent' checked><span>Согласен с <a href='privacy.html' data-close>политикой конфиденциальности</a></span></label>" +
-        "<button class='btn full neon-btn' type='submit'>Создать аккаунт</button></form>" +
-      "<div class='auth-alt'><span class='auth-or'>или быстрый вход</span>" +
-        "<button type='button' class='alt-btn' data-alt='Яндекс ID'>" + LOGO_YA + "Войти с Яндекс ID</button>" +
-        "<button type='button' class='alt-btn' data-alt='СБП / T-ID'>" + LOGO_SBP + "Войти по СБП / T-ID</button></div>" +
+        "<button class='btn full neon-btn' type='submit'>Получить код</button></form>" +
+      "<p class='ms-id-note'>Учебный режим: код отображается на экране, письмо не отправляется. Не вводите реальные персональные данные.</p><div class='auth-alt'><span class='auth-or'>Другой способ входа</span>" +
+        "<button type='button' class='alt-btn ms-yandex-pending' disabled aria-label='Яндекс ID — в разработке'>" + LOGO_YA + "<span class='ms-yandex-title'>Яндекс ID</span><small class='ms-yandex-badge'>В разработке</small></button></div>" +
       "</div>";
   }
   function openAuth(tab, next) {
@@ -7145,6 +7171,7 @@ var qrcode = function() {
     $$("[data-pane]", m).forEach(function (f) { f.classList.toggle("hidden", f.dataset.pane !== tab); });
   }
   function closeAuth() {
+    msSiteReset();
     var m = $("#auth-modal");
     if (m) m.classList.remove("open");
     unlockScroll();
@@ -7466,6 +7493,7 @@ var qrcode = function() {
     var u = user();
     if (!u) { $("#account-guest").classList.remove("hidden"); return; }
     box.classList.remove("hidden");
+    msAppApproval();
     var pk = planKey(), p = PLANS[pk], ap = activePlan(), now = Date.now();
     var all = bookings(), active = activeBookings();
     active.sort(function (a, b) { return new Date(a.start) - new Date(b.start); });
@@ -8345,5 +8373,12 @@ body main>section.section.dark:not(.hero) .muted{color:var(--muted)}
 @media(max-width:640px){.listing:not(.ip-hero) .body{padding:16px}.art-feature .art-text{padding:20px}.art-head{padding-bottom:18px}.offer-card .body{padding:22px}.about .glass-grid .glass-card{padding:23px}.ms-term-card{border-radius:16px}}
 @media(max-width:520px){:root:root .offer-card{grid-template-columns:1fr}}
 :root[data-ms-density="compact"] .listing:not(.ip-hero) .body{padding:17px}:root[data-ms-density="compact"] .ms-term-steps .ms-term-card{padding:17px}
+</style><style>.ms-id-note{font-size:13px;color:var(--muted);line-height:1.55;margin:9px 0}.ms-id-code{display:grid;gap:12px}.ms-id-code h3{margin:0}.ms-id-code form{display:grid;gap:9px}.ms-id-ticket{padding:17px;border-radius:15px;background:var(--glass);border:1px solid var(--glass-line);text-align:center;display:grid;gap:8px}.ms-id-ticket b{font-size:30px;letter-spacing:.18em;color:var(--neon);font-variant-numeric:tabular-nums}.ms-id-pin{text-align:center;font-size:24px;letter-spacing:.2em}.ms-app-approval{margin:0 0 18px}.ms-id-code .link-btn{justify-self:center}#auth-modal [hidden]{display:none!important}.alt-btn small{margin-left:auto;color:var(--muted)}</style><style id="ms-id-success-style"> :root{--ms-id-success-surface:#f6f7fa;--ms-id-success-fg:#181d2b;--ms-id-success-muted:#596377;--ms-id-success-accent:#5747c9;--ms-id-success-edge:rgba(92,75,210,.24);--ms-id-success-fill:rgba(106,87,224,.08)}:root[data-theme="dark"]{--ms-id-success-surface:#20232e;--ms-id-success-fg:#f3f5fa;--ms-id-success-muted:#aeb5c5;--ms-id-success-accent:var(--neon,#a99aff);--ms-id-success-edge:rgba(169,154,255,.30);--ms-id-success-fill:rgba(169,154,255,.09)}
+.ms-id-success-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:24px;pointer-events:none;background:rgba(6,9,16,.47);animation:ms-id-fade .22s ease both}
+.ms-id-success-card{box-sizing:border-box;width:min(100%,340px);padding:30px 24px 25px;border:1px solid var(--ms-id-success-edge);border-radius:24px;background:var(--ms-id-success-surface);color:var(--ms-id-success-fg);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.2);animation:ms-id-rise .32s cubic-bezier(.2,.8,.2,1) both}
+.ms-id-success-brand{font-size:15px;letter-spacing:.025em;font-weight:650;margin-bottom:22px;color:var(--ms-id-success-fg)}.ms-id-success-brand b{color:var(--ms-id-success-accent)}
+.ms-id-success-mark{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 20px;border:1px solid var(--ms-id-success-edge);border-radius:50%;background:var(--ms-id-success-fill);color:var(--ms-id-success-accent)}.ms-id-success-mark svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.ms-id-success-mark path{stroke-dasharray:30;stroke-dashoffset:30;animation:ms-id-check .45s .13s ease-out forwards}
+.ms-id-success-card h2{margin:0 0 7px;font:inherit;font-size:23px;font-weight:700;line-height:1.25;color:inherit}.ms-id-success-card p{margin:0;font:inherit;font-size:14px;line-height:1.5;color:var(--ms-id-success-muted)}.ms-id-success-card small{display:block;margin-top:18px;font-size:12px;color:var(--ms-id-success-muted)}.ms-id-success-overlay.leaving{animation:ms-id-fade .22s ease reverse both}@keyframes ms-id-fade{from{opacity:0}to{opacity:1}}@keyframes ms-id-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}@keyframes ms-id-check{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.ms-id-success-overlay,.ms-id-success-card,.ms-id-success-mark path{animation:none!important;stroke-dashoffset:0}}:root[data-ms-motion="off"] .ms-id-success-overlay,:root[data-ms-motion="off"] .ms-id-success-card,:root[data-ms-motion="off"] .ms-id-success-mark path{animation:none!important;stroke-dashoffset:0}
 </style></body>
 </html>
