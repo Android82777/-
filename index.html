@@ -7074,7 +7074,7 @@ var qrcode = function() {
 function msIdSuccess(isNew){
  var previous=document.querySelector('.ms-id-success-overlay');if(previous)previous.remove();
  var overlay=document.createElement('div');overlay.className='ms-id-success-overlay';overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');
- overlay.innerHTML='<div class="ms-id-success-card"><div class="ms-id-success-brand">МосМесто <b>ID</b></div><div class="ms-id-success-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 16l6 6 12-13"/></svg></div><h2></h2><p></p><small>Учебный режим · локальный аккаунт</small></div>';
+ overlay.innerHTML='<div class="ms-id-success-card"><div class="ms-id-success-brand">МосМесто <b>ID</b></div><div class="ms-id-success-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M7 16l6 6 12-13"/></svg></div><h2></h2><p></p><small>Локальный профиль</small></div>';
  overlay.querySelector('h2').textContent=isNew?'Добро пожаловать!':'С возвращением!';
  overlay.querySelector('p').textContent=isNew?'Ваш профиль готов.':'Вход выполнен.';
  document.body.appendChild(overlay);setTimeout(function(){overlay.classList.add('leaving');setTimeout(function(){overlay.remove()},230)},1550);
@@ -7101,7 +7101,7 @@ function msIdSuccess(isNew){
     var prev=p.querySelector(".ms-id-code");if(prev)prev.remove();
     p.querySelectorAll(".auth-tabs,.auth-form,.auth-alt,.ms-id-note").forEach(function(e){e.hidden=true});
     var el=document.createElement("section");el.className="ms-id-code";
-    el.innerHTML="<h3>Подтверждение почты</h3><p class='ms-id-note'>Демонстрационное сообщение для "+esc(u.email)+". Письмо не отправляется.</p><div class='ms-id-ticket'><small>Демо-код · действует 5 минут</small><b data-code-display></b></div><form><label for='ms-id-pin'>Введите 6 цифр</label><input id='ms-id-pin' class='input ms-id-pin' inputmode='numeric' maxlength='6' pattern='[0-9]{6}' autocomplete='one-time-code' required><p class='error-text' aria-live='polite'></p><button class='btn full neon-btn' type='submit'>Подтвердить</button></form><button type='button' class='link-btn' data-code-resend>Получить новый код</button><button type='button' class='link-btn' data-code-back>Назад</button>";
+    el.innerHTML="<h3>Подтверждение почты</h3><p class='ms-id-note'>Код для "+esc(u.email)+" показан ниже. Письмо не отправляется.</p><div class='ms-id-ticket'><small>Код · 5 минут</small><b data-code-display></b></div><form><label for='ms-id-pin'>Введите 6 цифр</label><input id='ms-id-pin' class='input ms-id-pin' inputmode='numeric' maxlength='6' pattern='[0-9]{6}' autocomplete='one-time-code' required><p class='error-text' aria-live='polite'></p><button class='btn full neon-btn' type='submit'>Подтвердить</button></form><button type='button' class='link-btn' data-code-resend>Получить новый код</button><button type='button' class='link-btn' data-code-back>Назад</button>";
     p.appendChild(el);
     function paint(){el.querySelector("[data-code-display]").textContent=msSitePending.code;el.querySelector("#ms-id-pin").value="";}
     paint();el.querySelector("form").addEventListener("submit",function(e){e.preventDefault();var q=msSitePending,err=el.querySelector(".error-text");if(!q||Date.now()>q.until){err.textContent="Код истёк. Запросите новый.";return}if(el.querySelector("#ms-id-pin").value.trim()!==q.code){err.textContent="Неверный код";return}msSitePending=null;if(q.isNew){var list=accounts();if(!list.some(function(a){return a.email===q.u.email}))list.push(q.u);store.set("accounts",list)}signIn(q.u,q.isNew?"Демо-аккаунт создан":"Вы вошли в демо-аккаунт")});
@@ -7137,7 +7137,7 @@ function msIdSuccess(isNew){
         phone +
         "<label class='switch-row'><input class='switch' type='checkbox' name='agree' data-v='consent' checked><span>Согласен с <a href='privacy.html' data-close>политикой конфиденциальности</a></span></label>" +
         "<button class='btn full neon-btn' type='submit'>Получить код</button></form>" +
-      "<p class='ms-id-note'>Учебный режим: код отображается на экране, письмо не отправляется. Не вводите реальные персональные данные.</p><div class='auth-alt'><span class='auth-or'>Другой способ входа</span>" +
+      "<div class='auth-alt'><span class='auth-or'>Другой способ входа</span>" +
         "<button type='button' class='alt-btn ms-yandex-pending' disabled aria-label='Яндекс ID — в разработке'>" + LOGO_YA + "<span class='ms-yandex-title'>Яндекс ID</span><small class='ms-yandex-badge'>В разработке</small></button></div>" +
       "</div>";
   }
