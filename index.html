@@ -7683,7 +7683,8 @@ function msIdSuccess(isNew){
       t.innerHTML = "<span class='typing'><span></span><span></span><span></span></span>";
       setTimeout(function () {
         var low = norm(q);
-        var ans = /продл/.test(low) ? "Продлить можно кнопкой «Продлить» в кабинете: +1 час или +1 день в один клик." :
+        var smart = assistantAnswer(q);
+        var ans = !smart.general ? smart.text : /продл/.test(low) ? "Продлить можно кнопкой «Продлить» в кабинете: +1 час или +1 день в один клик." :
           /замок|доступ|ключ|pin|пин/.test(low) ? "Доступ — по QR смарт-ключа в кабинете или по PIN из верхнего уведомления. Если замок не открывается, свяжитесь с поддержкой по телефону 8 999 765-54-67." :
           /договор|документ|акт/.test(low) ? "Договор и акт по каждой брони лежат в окне «Документы» личного кабинета — их можно скачать в PDF." :
           /отмен/.test(low) ? (pk === "premium" ? "Отмена за 24 часа до начала бесплатная — нажмите «Отменить» на карточке брони." : "Отменить можно на карточке брони. Бесплатная отмена за 24 часа — на тарифе «Премиум».") :
@@ -7915,53 +7916,66 @@ function msIdSuccess(isNew){
     ["production", /производ|цех/]
   ];
   var DISTRICTS = ["ЦАО", "САО", "СВАО", "ВАО", "ЮВАО", "ЮАО", "ЮЗАО", "ЗАО", "СЗАО"];
-  function assistantAnswer(q) {
-    var t = norm(q), crit = [], res = LISTINGS.slice();
-    var type = null;
-    for (var i = 0; i < TYPE_WORDS.length; i++) if (TYPE_WORDS[i][1].test(t)) { type = TYPE_WORDS[i][0]; break; }
-    if (type) { res = res.filter(function (l) { return l.type === type; }); crit.push(TYPES[type].toLowerCase()); }
 
-    var people = t.match(/(\d+)\s*(человек|чел|сотрудник|мест)/);
-    if (people) {
-      var n = +people[1];
-      res = res.filter(function (l) { return l.people >= n || (!l.people && l.area >= n * 5); });
-      crit.push("от " + n + " человек");
-    }
-    var area = t.match(/(\d+)\s*(м2|м²|кв|метр)/);
-    if (area && !people) { res = res.filter(function (l) { return l.area >= +area[1] * 0.8; }); crit.push("от " + area[1] + " м²"); }
-
-    var price = t.match(/до\s*(\d[\d\s]*)\s*(к|тыс|т\.|000|руб|₽)?/);
-    if (price) {
-      var p = +price[1].replace(/\s/g, "");
-      if (price[2] && /к|тыс|т\./.test(price[2])) p *= 1000;
-      if (p >= 1000) { res = res.filter(function (l) { return l.price <= p; }); crit.push("до " + money(p)); }
-    }
-
-    var metroHit = null;
-    LISTINGS.forEach(function (l) { var stem = norm(l.metro).slice(0, 6); if (t.indexOf(stem) >= 0) metroHit = l.metro; });
-    if (metroHit) {
-      var exact = res.filter(function (l) { return l.metro === metroHit; });
-      if (exact.length) res = exact;
-      else {
-        var ref = LISTINGS.filter(function (l) { return l.metro === metroHit; })[0];
-        res.sort(function (a, b) { return Math.hypot(a.lat - ref.lat, a.lng - ref.lng) - Math.hypot(b.lat - ref.lat, b.lng - ref.lng); });
-      }
-      crit.push("рядом с м. " + metroHit);
-    }
-    DISTRICTS.forEach(function (d) {
-      if (new RegExp("(^|[^а-я])" + norm(d) + "([^а-я]|$)").test(t)) { res = res.filter(function (l) { return l.district === d; }); crit.push(d); }
-    });
-    if (/центр/.test(t)) { res = res.filter(function (l) { return l.district === "ЦАО"; }); crit.push("в центре"); }
-
-    var when = t.match(/(понедельник|вторник|сред[ау]|четверг|пятниц[ау]|суббот[ау]|воскресень[ея]|завтра|сегодня)/);
-    if (!crit.length) {
-      return { text: "Пока не понял, что именно ищем. Напишите тип помещения (офис, склад, магазин, переговорная, коворкинг, студия подкастов), количество человек или площадь, бюджет и метро — например: «Склад от 300 м² до 400 тыс. в ВАО».", items: [], general: true };
-    }
-    var top = res.slice(0, 3);
-    if (!top.length) return { text: "По запросу (" + crit.join(", ") + ") свободных помещений нет. Попробуйте увеличить бюджет или убрать часть условий.", items: [] };
-    var txt = "Нашёл " + top.length + " " + (top.length === 1 ? "вариант" : "варианта") + ": " + crit.join(", ") + "." + (when ? " Бронь на «" + when[1] + "» можно оформить прямо из карточки." : "") + " Первый уже подсветил на карте.";
-    return { text: txt, items: top };
+  function msBuildAssistant(listings, readBookings, normalize, formatMoney) {
+  let last=[];
+  const phone="8 999 765-54-67", note="По броням в этом браузере; общая занятость не подключена.";
+  const norm=s=>normalize(s).replace(/[–—]/g,"-");
+  const stamp=d=>new Date(d).toLocaleString("ru-RU",{timeZone:"Europe/Moscow",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+  function dayRange(q) {
+    const s=norm(q), now=new Date(), base=new Date(now.toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"})+"T00:00:00+03:00");
+    let dates=[], invalid=false;
+    const months=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+    function mk(y,m,d){let x=new Date(`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}T00:00:00+03:00`);if(m<1||m>12||d<1||d>31||!Number.isFinite(+x)||Number(x.toLocaleString("en-GB",{timeZone:"Europe/Moscow",day:"numeric"}))!==d){invalid=true;return;}dates.push(+x)}
+    let re=/(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?(?!\d)/g,m,year=+base.toLocaleString("en",{timeZone:"Europe/Moscow",year:"numeric"});
+    while((m=re.exec(s)))mk(+(m[3]||year),+m[2],+m[1]);
+    if(!dates.length){let pair=s.match(new RegExp("(?:с|от)\\s*(\\d{1,2})\\s*(?:по|до|-)\\s*(\\d{1,2})\\s+("+months.join("|")+")(?:\\s+(\\d{4}))?"));if(pair){mk(+(pair[4]||year),months.indexOf(pair[3])+1,+pair[1]);mk(+(pair[4]||year),months.indexOf(pair[3])+1,+pair[2]);}}
+    if(!dates.length){re=new RegExp("(\\d{1,2})\\s+("+months.join("|")+")(?:\\s+(\\d{4}))?","g");while((m=re.exec(s)))mk(+(m[3]||year),months.indexOf(m[2])+1,+m[1]);}
+    if(!dates.length&&!invalid){if(/послезавтра/.test(s))dates=[+base+172800000];else if(/завтра/.test(s))dates=[+base+86400000];else if(/сегодня/.test(s))dates=[+base];else{const weekdays=["воскресень","понедельник","вторник","сред","четверг","пятниц","суббот"];let i=weekdays.findIndex(w=>s.includes(w));if(i>=0){let d=(i-base.getUTCDay()-1+14)%7; // base UTC is previous evening
+      dates=[+base+d*86400000];}}}
+    if(invalid)return {invalid:true};
+    if(!dates.length)return null;
+    let start=Math.min(...dates),end=Math.max(...dates)+86400000;
+    let time=s.match(/(?:в|с)\s*(\d{1,2}):(\d{2})/),duration=s.match(/на\s*(\d+)\s*(?:час|ч\b)/);
+    if(time&&+time[1]<24&&+time[2]<60&&dates.length===1){start+=(+time[1]*60+ +time[2])*60000;end=duration?start+(+duration[1])*3600000:start+3600000;}
+    return {start,end};
   }
+  function intervals(l){return (readBookings()||[]).filter(b=>String(b.itemId)===String(l.id)&&!b.cancelled&&!b.viewAt&&b.start&&b.until&&Number.isFinite(+new Date(b.start))&&+new Date(b.until)>+new Date(b.start)).map(b=>({s:+new Date(b.start),e:+new Date(b.until)})).sort((a,b)=>a.s-b.s);}
+  function availability(l,r){const now=Date.now(),a=intervals(l), hits=r?a.filter(x=>x.s<r.end&&x.e>r.start):a.filter(x=>x.e>now);if(hits.length){return hits.map(x=>"бронь с "+stamp(x.s)+" до "+stamp(x.e)).join("; ")+". "+note+" Доступность после окончания брони требует подтверждения.";}return (r?"На выбранный период":"Сейчас и в будущем")+" локальных броней не найдено. "+note+" Свободное место нужно подтвердить."}
+  function detail(l){return `${l.title}: ${formatMoney(l.price)}/${l.unit}${l.hourPrice?`, ${formatMoney(l.hourPrice)}/час`:""}; ${l.area} м²${l.people?`, вместимость по каталогу ${l.people} чел.`:""}; м. ${l.metro} (${l.metroMin} мин), ${l.district}. Потолки ${l.ceiling} м, мощность ${l.power} кВт. Вентиляция: ${l.vent?"есть":"нет"}; отопление: ${l.heat?"есть":"нет"}; вода: ${l.water?"есть":"нет"}.${l.equip?" Оснащение: "+l.equip+".":""}`}
+  function identify(t){let tokens=t.split(/[^а-яa-z0-9]+/).filter(w=>w.length>=4&&!/^(офис|склад|помещ|студи|подка|перег|какой|сколь|когда|можно|расск|аренд|свобо|занят|оборуд|вентил|отопл|потол|стоит|цена|метро|покаж|найди|подбе|челов|сегод|завтр|какие|имеет|место|работ|брон|дата|числ|котор)/.test(w));let scores=listings.map(l=>({l,n:tokens.reduce((n,w)=>n+(norm(l.title+" "+l.metro).includes(w.slice(0,5))?1:0),0)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);return scores.length&&(!scores[1]||scores[0].n>scores[1].n)?scores[0].l:null;}
+  function answer(q){let t=norm(q).trim(); const result=(text,items=[])=>({text,items,general:false});
+    if(/контакт|телефон|позвон|связаться|почт[ауе]|номер поддержки|номер мосместо/.test(t))return result("Связаться с МосМесто: "+phone+" · mosmesto@mail.ru. Адрес: г. Москва.");
+    let r=dayRange(t), dateQ=!!r||/свобод|занят|доступн|с какого|до какого|когда освобод/.test(t), detailQ=/сколько стоит|цен[аыу]|стоимост|площад|вместим|оборуд|микрофон|камер|отопл|вентил|потол|мощност|вод[аы]|характерист|расскаж|адрес|где наход|до метро/.test(t);
+    if(r?.invalid)return result("Уточните дату: например, 12.12.2026.");
+    let type=null;for(let [k,re] of [["podcast",/подкаст|студи[яюи]|стрим/],["coworking",/коворк/],["hall",/переговор|конференц|зал/],["office",/офис/],["warehouse",/склад/],["catering",/кафе|ресторан/],["shop",/магазин|торгов|ритейл/],["production",/производствен|цех/]])if(re.test(t)){type=k;break}
+    let hit=identify(t);if(hit&&type&&hit.type!==type)hit=null;
+    let search=/подбер|найди|покажи|ищу|нужен|нужно|нужна|вариант|самый|дешев|до\s+\d+/.test(t);
+    if(!dateQ&&!detailQ&&!search&&/как (?:оформить|забронировать|оплатить|отменить|продлить)|договор|документ|тариф|подписк|скидк/.test(t))return {general:true,text:"",items:[]};
+    if(!hit&&!search&&!type&&last.length===1&&(dateQ||detailQ||/^(а |и |а если)/.test(t)))hit=last[0];
+    if(hit&&!search){last=[hit];return result(detail(hit)+(dateQ?"\n"+availability(hit,r):""),[hit]);}
+    if(!type&&!hit&&!search&&!dateQ&&!detailQ)return {general:true,text:"",items:[]};
+    if(!type&&!hit&&!search&&last.length>1&&(dateQ||detailQ)){return result("Уточните помещение: "+last.map(l=>l.title).join("; ")+".");}
+    if(!type&&!hit&&!/помещени|аренд|брон|м²|м2|кв\.|метро|коворк|склад|офис/.test(t))return {general:true,text:"",items:[]};
+    let arr=hit?[hit]:listings.filter(l=>!type||l.type===type),crit=[];
+    let p=t.match(/(\d+)\s*(?:человек|чел|сотрудник|мест)/);if(p){arr=arr.filter(l=>l.people>=+p[1]);crit.push("от "+p[1]+" чел.");}
+    let a=t.match(/(?:от\s*)?(\d+)\s*(?:м²|м2|кв\.?\s*м)/);if(a){arr=arr.filter(l=>l.area>=+a[1]);crit.push("от "+a[1]+" м²");}
+    let budget=t.match(/(?:до|бюджет)\s*(\d[\d ]*)\s*(тыс|к|₽|руб)?/);if(budget&&!/\d[./]\d/.test(budget[0])){let n=+budget[1].replace(/ /g,"")*(/тыс|к/.test(budget[2]||"")?1000:1);if(n>=100){let hourly=/час/.test(t);arr=arr.filter(l=>hourly?(l.unit==="час"?l.price:l.hourPrice||Infinity)<=n:l.unit==="мес"&&l.price<=n);crit.push("до "+formatMoney(n)+(hourly?"/час":"/мес"));}}
+    const metro=listings.find(l=>norm(l.metro).length>3&&t.includes(norm(l.metro).slice(0,5)));if(metro)arr=arr.filter(l=>l.metro===metro.metro);
+    if(/центр/.test(t))arr=arr.filter(l=>l.district==="ЦАО");
+    for(let d of ["ЦАО","САО","СВАО","ВАО","ЮВАО","ЮАО","ЮЗАО","ЗАО","СЗАО"])if(new RegExp("(^|[^а-я])"+norm(d)+"([^а-я]|$)").test(t))arr=arr.filter(l=>l.district===d);
+    if(/с отоплен|теплый|теплое/.test(t))arr=arr.filter(l=>l.heat);
+    if(/с вентиляц/.test(t))arr=arr.filter(l=>l.vent);
+    if(r)arr=arr.filter(l=>!intervals(l).some(x=>x.s<r.end&&x.e>r.start));
+    if(/дешев|недорог/.test(t))arr.sort((a,b)=>a.price-b.price);
+    last=arr.slice(0,3);
+    if(!last.length)return result("В каталоге нет вариантов по этим условиям. Попробуйте изменить параметры."+ (r?" "+note:""));
+    return result("Подходящие варианты"+(crit.length?" ("+crit.join(", ")+")":"")+":\n"+last.map(l=>detail(l)+(dateQ?"\n"+availability(l,r):"")).join("\n\n"),last);
+  }
+  return {answer,detail};
+}
+  var msSmartAssistant=msBuildAssistant(LISTINGS,bookings,norm,money);
+  function assistantAnswer(q) { return msSmartAssistant.answer(q); }
 
   // ---------- ответы на любые вопросы (бесплатный сервис нейросети) ----------
   var aiHistory = [];
@@ -7972,7 +7986,7 @@ function msIdSuccess(isNew){
       "Факты о сервисе: типы помещений — офисы, склады, магазины, кафе, переговорные, коворкинги, студии подкастов, производство. Скидка 20% при аренде от 6 месяцев. " +
       "Тарифы: Бесплатно (комиссия 10%, 1 бронь), Базовый 149 ₽/мес (5%, 2 брони), Оптимальный 299 ₽/мес (0%, 3 брони, −10% на склады), Премиум 499 ₽/мес (0%, безлимит, договоры для юрлиц). " +
       "Оплата — банковской картой или по счёту для организаций (в учебном проекте оплата демонстрационная). Телефон 8 999 765-54-67. Сегодня " + d.toLocaleDateString("ru-RU") + ", время " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + ". " +
-      "Если человек ищет помещение — попроси назвать тип, площадь или число людей, бюджет и метро.";
+      "Телефон МосМесто только 8 999 765-54-67, email mosmesto@mail.ru, г. Москва. Не придумывай адреса, номера, занятость или характеристики. Общая база занятости отсутствует; локальные даты проверяются отдельным механизмом. При отсутствии данных предложи уточнить доступность. Каталог: " + LISTINGS.map(msSmartAssistant.detail).join(" | ");
   }
   function askLLM(q) {
     aiHistory.push({ role: "user", content: q });
@@ -8036,7 +8050,7 @@ function msIdSuccess(isNew){
       // нейросеть «печатает»: бегущие точки, потом плавно появляется ответ
       var wait = add("bot", "<span class='typing' aria-label='Печатает'><span></span><span></span><span></span></span>");
       var a = assistantAnswer(q);
-      var general = a.general || (/^\s*(что|как|почему|зачем|кто|где|когда|сколько|какой|какая|какие|расскажи|объясни|напиши|посчитай|переведи|придумай|помоги|подскажи|можно ли|стоит ли)/.test(norm(q)) && !/подбер|найд|покажи|ищу/.test(norm(q)) && !a.items.length);
+
       function show(html, items, delay) {
         setTimeout(function () {
           wait.innerHTML = "<div class='fade-in'>" + html + "</div>" + (items || []).map(miniCard).join("") + "<span class='msg-time'>" + time() + "</span>";
@@ -8044,7 +8058,8 @@ function msIdSuccess(isNew){
           if (items && items[0] && window.MS_showOnMap) window.MS_showOnMap(items[0].id);
         }, delay);
       }
-      if (!general) { show(esc(a.text), a.items, 900 + Math.min(a.items.length, 3) * 250); return; }
+      if (!a.general) { show(fmtAI(a.text), a.items, 350 + Math.min(a.items.length, 3) * 120); return; }
+      if (/^(привет|здравствуй|добрый|спасибо|благодар)|который час|сколько времени|какое сегодня число|тариф|подписк|скидк|оплат|контакт|телефон|позвонить|связаться/.test(norm(q)) || /^\s*(?:(?:сколько будет|посчитай)\s+)?-?\d+(?:[.,]\d+)?(?:\s*[-+*\/x×÷:]\s*-?\d+(?:[.,]\d+)?)+\s*[=?]?\s*$/.test(norm(q))) { show(fmtAI(offlineAnswer(q,a)), [], 250); return; }
       askLLM(q).then(function (txt) { show(fmtAI(txt), [], 200); }, function () { show(esc(offlineAnswer(q, a)), [], 400); });
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); ask(form.q.value); form.q.value = ""; });
