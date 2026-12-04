@@ -2229,6 +2229,8 @@ body[data-page="item"] .to-top { bottom: 92px; }
 .pm-badge.visa { background: #1a3fb0; } .pm-badge.mc { background: #d8452a; } .pm-badge.mir { background: #1f9a55; }
 .pm-alt { padding: 14px 16px; border-radius: 12px; border: 1px dashed rgba(127,127,127,.5); font-size: calc(14px * var(--ms-font-scale, 1)); line-height: 1.5; margin-bottom: 12px; }
 .pm-alt .field { margin: 10px 0 0; }
+.pm-alt [name="inn"] { display: block; width: 100%; min-width: 0; }
+.pm-alt .pm-inn-label { display: block; margin-bottom: 6px; font-weight: 600; }
 .pm-qr { width: 128px; height: 128px; margin: 10px auto 0; background: #fff; padding: 8px; border-radius: 10px; }
 .pm-qr svg, .pm-qr img { width: 100%; height: 100%; display: block; }
 .pm-remember { display: flex; align-items: center; gap: 9px; font-size: calc(14px * var(--ms-font-scale, 1)); margin: 4px 0 12px; cursor: pointer; }
@@ -2859,7 +2861,7 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
             <div class="field"><input class="input" name="cvc" type="password" placeholder="CVC" data-v="cvc" inputmode="numeric" autocomplete="off" data-mask="cvc"><div class="error-text"></div></div>
           </div>
           <button class="btn black full" type="submit">Оплатить <span class="pay-sum"></span></button>
-          <p class="notice">Учебный проект: оплата демонстрационная — деньги не списываются, данные карты никуда не отправляются и не сохраняются. Тестовая карта: 4242 4242 4242 4242, любой будущий срок и любой CVC.</p>
+          <p class="notice">Учебный проект: оплата демонстрационная — деньги не списываются, данные карты никуда не отправляются и не сохраняются. Тестовая карта «Мир»: 2200 0000 0000 0004, любой будущий срок и любой CVC.</p>
         </form>
       </div>
       <aside class="glass-card booking-summary" aria-live="polite">
@@ -3196,7 +3198,7 @@ if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
       <div><div class="field"><input class="input" name="exp" type="text" placeholder="Срок действия (ММ/ГГ)" data-v="expiry" inputmode="numeric" autocomplete="off" data-mask="expiry"><div class="error-text"></div></div></div>
       <div class="span2"><div class="field"><input class="input" name="cvc" type="password" placeholder="CVC" data-v="cvc" inputmode="numeric" autocomplete="off" data-mask="cvc"><div class="error-text"></div></div></div>
       <div class="span2 center"><button class="btn" type="submit">Подтвердить оплату <span class="pay-sum"></span></button></div>
-      <p class="notice span2">Учебный проект: оплата демонстрационная — деньги не списываются, данные карты никуда не отправляются и не сохраняются. Для проверки можно ввести тестовую карту 4242 4242 4242 4242, любой будущий срок и любой CVC.</p>
+      <p class="notice span2">Учебный проект: оплата демонстрационная — деньги не списываются, данные карты никуда не отправляются и не сохраняются. Тестовая карта «Мир»: 2200 0000 0000 0004, любой будущий срок и любой CVC.</p>
     </form>
     <p class="small" style="margin-top:30px">Другие тарифы: <a data-plan-switch="basic" href="#/pay?plan=basic">Базовый</a> <a data-plan-switch="optimal" href="#/pay?plan=optimal">Оптимальный</a> <a data-plan-switch="premium" href="#/pay?plan=premium">Премиум</a> · <a href="#/subscriptions">сравнить</a></p>
   </div>
@@ -6364,7 +6366,7 @@ var qrcode = function() {
 
   // ================= edit16: способы оплаты и сохранённые карты =================
   var PM_LIST = [
-    { id: "card", name: "Банковская карта", c: "#444", ab: "₽" },
+    { id: "card", name: "Банковская карта", c: "#1f9a55", ab: "МИР" },
     { id: "invoice", name: "Счёт для организации", c: "#2f66f0", ab: "ИНН" }
   ];
   var PM_TEXT = {
@@ -6582,6 +6584,14 @@ var qrcode = function() {
     if (logged) rem.parentNode.insertBefore(hint, rem.nextSibling);
     var btn = form.querySelector("button[type=submit]"), btnTxt = btn.firstChild && btn.firstChild.nodeType === 3 ? btn.firstChild : null, btnOrig = btnTxt ? btnTxt.nodeValue : "";
     var alt = wrap.querySelector(".pm-alt"), saved = wrap.querySelector(".pm-saved");
+    // Keep the invoice input mounted: switching payment methods must not reset its value or focus.
+    alt.innerHTML = "<div class='pm-alt-text'></div><div class='field pm-inn hidden'><label class='pm-inn-label'>ИНН организации<input class='input' name='inn' type='text' inputmode='numeric' maxlength='12' placeholder='10 или 12 цифр' data-v='inn' autocomplete='off' disabled></label><div class='error-text' aria-live='polite'></div></div>";
+    var altText = alt.querySelector(".pm-alt-text"), innField = alt.querySelector(".pm-inn"), inn = innField.querySelector("input"), innError = innField.querySelector(".error-text");
+    inn.addEventListener("input", function () {
+      inn.value = inn.value.replace(/\D/g, "").slice(0, 12);
+      inn.classList.remove("invalid");
+      innError.textContent = "";
+    });
     function apply() {
       var m = form.dataset.pm || "card", useSaved = m === "card" && cards.length && (wrap.querySelector("[name=pmcard]:checked") || {}).value !== "new" && cards.length;
       form.dataset.pmSaved = useSaved ? "1" : "";
@@ -6592,11 +6602,9 @@ var qrcode = function() {
       rem.classList.toggle("hidden", m !== "card" || !!useSaved);
       hint.classList.toggle("hidden", m !== "card" || !!useSaved);
       alt.classList.toggle("hidden", m === "card");
-      if (m !== "card") {
-        alt.innerHTML = PM_TEXT[m] + (m === "invoice" ? "<div class='field'><input class='input' name='inn' type='text' inputmode='numeric' placeholder='ИНН организации' data-v='inn' autocomplete='off'><div class='error-text'></div></div>" : "") + (m === "sbp" ? "<div class='pm-qr' aria-label='QR-код для оплаты по СБП (демо)'></div>" : "");
-        var q = alt.querySelector(".pm-qr");
-        if (q && typeof qrcode === "function") { try { var qr = qrcode(0, "M"); qr.addData("МосМесто demo SBP " + Date.now()); qr.make(); q.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { q.remove(); } }
-      }
+      altText.textContent = m === "card" ? "" : (PM_TEXT[m] || "");
+      innField.classList.toggle("hidden", m !== "invoice");
+      inn.disabled = m !== "invoice";
       if (btnTxt) btnTxt.nodeValue = m === "card" ? btnOrig : (m === "invoice" ? "Выставить счёт " : "Оплатить через " + PM_LIST.filter(function (x) { return x.id === m; })[0].name + " ");
     }
     wrap.addEventListener("click", function (e) {
